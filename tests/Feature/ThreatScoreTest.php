@@ -93,9 +93,9 @@ class ThreatScoreTest extends TestCase
         $this->assertNotNull($this->site->score_updated_at);
     }
 
-    public function test_failed_run_keeps_the_previous_scores(): void
+    public function test_failed_run_keeps_the_previous_scores_and_statuses(): void
     {
-        $this->site->update(['threat_score' => 7.5]);
+        $this->site->update(['threat_score' => 7.5, 'status' => 'watch']);
         $broken = HeritageSiteFactory::new()->create();
         HeritageSite::updating(fn (HeritageSite $site) => $site->is($broken) ? throw new \RuntimeException('boom') : null);
 
@@ -104,6 +104,7 @@ class ThreatScoreTest extends TestCase
             $this->fail('The run should have failed.');
         } catch (\RuntimeException) {
             $this->assertEquals(7.5, $this->site->refresh()->threat_score);
+            $this->assertSame('watch', $this->site->status);
         }
     }
 
