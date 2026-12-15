@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Enums\DamageCategory;
+use App\Enums\ReportStatus;
 use App\Http\Requests\StoreDamageReportRequest;
 use App\Http\Resources\DamageReportResource;
 use App\Models\DamageReport;
@@ -94,7 +95,7 @@ class DamageReportController extends Controller
                 ]),
                 'user_id' => $request->user()->id,
                 'is_anonymous' => $request->boolean('is_anonymous'),
-                'status' => $isDraft ? 'draft' : 'submitted',
+                'status' => $isDraft ? 'draft' : ReportStatus::Pending->value, // enters the moderation queue
                 'declaration_accepted_at' => $isDraft ? null : now(),
                 'submitted_at' => $isDraft ? null : now(),
             ]);

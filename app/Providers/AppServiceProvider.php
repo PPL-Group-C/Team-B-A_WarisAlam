@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\DamageReport;
 use App\Models\User;
+use App\Observers\DamageReportObserver;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -22,6 +23,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
+        DamageReport::observe(DamageReportObserver::class);
+
         Gate::define('view-reporter-identity', function (User $user, DamageReport $report) {
             return $user->id === $report->user_id                               // the reporter themself
                 || in_array(data_get($user, 'role'), ['officer', 'admin'], true); // BPK/BKSDA staff
