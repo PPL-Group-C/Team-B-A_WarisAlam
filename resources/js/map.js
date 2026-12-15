@@ -200,6 +200,8 @@ async function initMap() {
     const loadingBox = document.getElementById('map-loading');
 
     let map;
+    let tileLoaded = false;
+    let sitesFailed = false;
 
     try {
         map = L.map(container, {
@@ -221,7 +223,18 @@ async function initMap() {
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         });
 
-        tiles.on('tileerror', () => show(errorBox));
+        // One failed tile is normal on a slow connection; only warn when none could load.
+        tiles.on('load', () => {
+            if (!tileLoaded) {
+                show(errorBox);
+            }
+        });
+        tiles.on('tileload', () => {
+            tileLoaded = true;
+            if (!sitesFailed) {
+                hide(errorBox);
+            }
+        });
         tiles.addTo(map);
 
         window.warisAlamMap = map;
@@ -268,6 +281,7 @@ async function initMap() {
         });
     } catch (error) {
         console.error(error);
+        sitesFailed = true;
         show(errorBox, 'Data situs gagal dimuat. Coba muat ulang halaman.');
     } finally {
         hide(loadingBox);
