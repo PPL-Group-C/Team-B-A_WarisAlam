@@ -27,14 +27,12 @@ class AppServiceProvider extends ServiceProvider
                 || in_array(data_get($user, 'role'), ['officer', 'admin'], true); // BPK/BKSDA staff
         });
 
-        // F08 Moderasi: satu-satunya pintu otorisasi moderator.
-        Gate::define('moderate-reports', function (User $user): bool {
-            if (method_exists($user, 'hasRole')) {
-                return $user->hasRole(['moderator', 'admin']);
-            }
+        // Moderasi laporan: hanya akun aktif dengan role moderator atau admin (bukan daftar email).
+        Gate::define('moderate-reports', fn (User $user): bool => $user->is_active !== false
+            && $user->hasRole(['moderator', 'admin']));
 
-            // Fallback sebelum spatie/laravel-permission terpasang.
-            return in_array(strtolower($user->email), config('moderation.moderator_emails', []), true);
-        });
+        // Dasbor instansi (PBI-26/27): petugas instansi aktif; admin dapat melihat semua wilayah.
+        Gate::define('handle-agency-reports', fn (User $user): bool => $user->is_active !== false
+            && $user->hasRole(['instansi', 'admin']));
     }
 }

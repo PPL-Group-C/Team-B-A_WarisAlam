@@ -12,13 +12,14 @@ use Tests\DuskTestCase;
 
 /**
  * PBI #22 (SCRUM-15): antrean laporan pending untuk moderator.
- * Test case di sheet: TC.Moderasi.001 – TC.Moderasi.007.
+ * Test case di sheet: TC.Moderasi.001 – TC.Moderasi.007, ditambah TC.Moderasi.024 (revisi: urutan prioritas otomatis).
  *
  * Strategi pengujian (E2E, black-box):
  * - Partisi peran pengguna: moderator (boleh masuk) | warga biasa (403) | tamu belum login (403).
- * - Partisi status laporan: "Menunggu Kurasi" tampil di antrean | status lain (Terverifikasi) tidak tampil.
- * - Partisi filter: kata kunci nama situs | kategori + level severity | Reset kembali ke semua laporan.
- * - Urutan: FIFO (default) | severity tertinggi; kondisi batas: dua laporan level 5 → yang lebih lama di atas.
+ * - Partisi status laporan: "Menunggu Verifikasi" tampil di antrean | status lain (Terverifikasi) tidak tampil.
+ * - Partisi filter: kata kunci nama situs | kategori + tingkat kerusakan | Atur Ulang kembali ke semua laporan.
+ * - Urutan: prioritas otomatis (default) | terlama lebih dahulu | tingkat kerusakan tertinggi;
+ *   kondisi batas: dua laporan level 5 → yang lebih lama di atas; skor prioritas tepat di ambang 8 → Prioritas Tinggi.
  * - Partisi pelapor: biasa | anonim (nama tetap terlihat oleh moderator dengan badge "Anonim").
  * - Galeri foto: lightbox terbuka saat foto diklik dan tertutup saat "Tutup" diklik.
  *
@@ -41,10 +42,10 @@ class PBI22_ModerationQueueTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($oldest, $middle, $newest, $verified) {
             $browser->loginAs($this->moderator)
                 ->visit(new ModerationPage)
-                ->assertPresent(ModerationPage::stat('menunggu-review'))
+                ->assertPresent(ModerationPage::stat('menunggu-verifikasi'))
                 ->assertPresent(ModerationPage::stat('terverifikasi-hari-ini'))
-                ->assertPresent(ModerationPage::stat('terdeteksi-duplikat'))
-                ->assertPresent(ModerationPage::stat('rerata-sla-respon'))
+                ->assertPresent(ModerationPage::stat('laporan-duplikat'))
+                ->assertPresent(ModerationPage::stat('rata-rata-waktu-tanggapan'))
                 ->assertSeeIn('@queue-total', '3 Baru')
                 ->assertMissing(ModerationPage::card($verified->id));
 
@@ -52,9 +53,9 @@ class PBI22_ModerationQueueTest extends DuskTestCase
 
             $browser->assertPresent('[data-selected-report="'.$oldest->id.'"]')
                 ->assertSeeIn('@detail', 'Candi Borobudur')
-                ->assertSeeIn('@detail', 'Bukti Foto Lapangan (1 Berkas)')
-                ->assertSeeIn('@detail', 'Verifikasi EXIF & Geospasial')
-                ->assertSeeIn('@credibility', 'Kredibilitas Sains Warga');
+                ->assertSeeIn('@detail', 'Bukti Foto Lapangan (1 Foto)')
+                ->assertSeeIn('@detail', 'Pemeriksaan Metadata Foto dan Lokasi')
+                ->assertSeeIn('@credibility', 'Rekam Jejak Pelapor');
         });
     }
 
@@ -81,9 +82,10 @@ class PBI22_ModerationQueueTest extends DuskTestCase
             $browser->filter(['category' => DamageCategory::Vandalism->value, 'severity' => '3']);
             $this->assertSame([$vandal->id], ModerationPage::queueIds($browser));
 
-            $browser->waitForReload(fn (Browser $b) => $b->clickLink('Reset'))
+            // Atur Ulang → kembali ke semua laporan dengan urutan prioritas bawaan (skor L3 = 6, L2 = 4).
+            $browser->waitForReload(fn (Browser $b) => $b->clickLink('Atur Ulang'))
                 ->assertSeeIn('@queue-total', '3 Baru');
-            $this->assertSame([$vandal->id, $waste->id, $other->id], ModerationPage::queueIds($browser));
+            $this->assertSame([$vandal->id, $other->id, $waste->id], ModerationPage::queueIds($browser));
         });
     }
 
@@ -127,11 +129,12 @@ class PBI22_ModerationQueueTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($l2, $l5a, $l3, $l5b) {
             $browser->loginAs($this->moderator)
                 ->visit(new ModerationPage)
-                ->assertSee('Urutkan: Terlama dulu (FIFO)');
+                ->filter(['sort' => 'oldest'])
+                ->assertSee('Urutan: Terlama lebih dahulu');
             $this->assertSame([$l2->id, $l5a->id, $l3->id, $l5b->id], ModerationPage::queueIds($browser));
 
             $browser->filter(['sort' => 'severity']);
-            $browser->assertSee('Urutkan: Severity tertinggi');
+            $browser->assertSee('Urutan: Tingkat kerusakan tertinggi');
             $this->assertSame([$l5a->id, $l5b->id, $l3->id, $l2->id], ModerationPage::queueIds($browser));
         });
     }
@@ -167,7 +170,7 @@ class PBI22_ModerationQueueTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             $browser->loginAs($this->moderator)
                 ->visit(new ModerationPage)
-                ->assertSeeIn('@detail', 'Bukti Foto Lapangan (2 Berkas)')
+                ->assertSeeIn('@detail', 'Bukti Foto Lapangan (2 Foto)')
                 ->assertMissing('@lightbox')
                 ->click('button img[alt="Foto #1"]')
                 ->waitFor('@lightbox')
@@ -177,6 +180,38 @@ class PBI22_ModerationQueueTest extends DuskTestCase
                 ->press('Tutup')
                 ->waitUntilMissing('@lightbox')
                 ->assertVisible('@detail');
+        });
+    }
+
+    /** TC.Moderasi.024 */
+    public function test_queue_sorted_by_priority_automatically(): void
+    {
+        // Skor = tingkat kerusakan × 2 + konfirmasi (maks. 3) − bantahan (maks. 3) + lama menunggu (≥ 24 jam +1, ≥ 48 jam +2).
+        $minor = $this->pending(['severity' => 1], 30);             // 2  → Rendah
+        $oldMinor = $this->pending(['severity' => 2], 60 * 50);     // 6  → Sedang (menunggu > 48 jam)
+        $critical = $this->pending(['severity' => 5], 10);          // 10 → Tinggi
+        $confirmed = $this->pending(['severity' => 3], 20);         // 8  → Tinggi (tepat di ambang)
+        $disputed = $this->pending(['severity' => 4], 15);          // 5  → Sedang
+        $this->votes($confirmed, 2);
+        $this->votes($disputed, 0, 3);
+
+        $this->browse(function (Browser $browser) use ($minor, $oldMinor, $critical, $confirmed, $disputed) {
+            $browser->loginAs($this->moderator)
+                ->visit(new ModerationPage)
+                ->assertSee('Urutan: Prioritas tertinggi (otomatis)');
+
+            $this->assertSame(
+                [$critical->id, $confirmed->id, $oldMinor->id, $disputed->id, $minor->id],
+                ModerationPage::queueIds($browser),
+            );
+
+            $badge = fn ($report) => ModerationPage::card($report->id).' [data-testid="priority-badge"]';
+            $browser->assertSeeIn($badge($critical), 'Prioritas Tinggi')
+                ->assertSeeIn($badge($confirmed), 'Prioritas Tinggi')
+                ->assertSeeIn($badge($oldMinor), 'Prioritas Sedang')
+                ->assertSeeIn($badge($disputed), 'Prioritas Sedang')
+                ->assertSeeIn($badge($minor), 'Prioritas Rendah')
+                ->assertPresent('[data-selected-report="'.$critical->id.'"]');
         });
     }
 }
