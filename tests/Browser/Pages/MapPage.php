@@ -95,7 +95,9 @@ class MapPage extends Page
             $zoom,
         ));
 
-        $browser->waitFor(self::markerSelector($name));
+        // The marker slides out of its cluster for about 0.3 s; a click in that time misses it.
+        $browser->waitFor(self::markerSelector($name))
+            ->waitUntilMissing('.leaflet-cluster-anim');
     }
 
     public static function markerSelector(string $name): string
