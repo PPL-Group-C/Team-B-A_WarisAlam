@@ -56,7 +56,14 @@
                 </span>
                 <span class="hidden text-xs leading-tight sm:block">
                     <span class="block font-semibold">{{ auth()->user()->name ?? 'Relawan' }}</span>
-                    <span class="block text-forest">Relawan</span>
+                    @auth
+                        @php($pts = (int) auth()->user()->reputation_points)
+                        <a href="{{ route('reputation.index') }}" class="block text-forest hover:underline">
+                            {{ number_format(\App\Support\Reputation::score($pts)) }} Poin &bull; {{ \App\Support\Reputation::tier($pts) }}
+                        </a>
+                    @else
+                        <span class="block text-forest">Relawan</span>
+                    @endauth
                 </span>
             </div>
         </div>

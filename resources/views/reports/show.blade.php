@@ -36,6 +36,9 @@
         <p class="mt-3 whitespace-pre-line text-sm">{{ $report->description }}</p>
         <p class="mt-3 text-xs">
             Dilaporkan oleh {{ $report->reporterNameFor($me) }}
+            @unless ($report->is_anonymous)
+                <span class="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-forest">{{ \App\Support\Reputation::tier((int) $report->user->reputation_points) }}</span>
+            @endunless
             @if ($report->latitude) &bull; Lokasi {{ $report->latitude }}, {{ $report->longitude }} @endif
         </p>
     </header>
