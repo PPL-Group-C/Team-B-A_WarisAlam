@@ -4,12 +4,11 @@
  | Reputation rules. Change numbers here, not in code.
  |
  | 'moderation' is keyed by the value stored in damage_reports.status.
- | Check these keys against your ReportStatus enum values and adjust them.
+ | Keys must match ReportStatus values (verified = approved by a moderator).
  | A status that is not listed here (draft, submitted, pending...) earns nothing.
  */
 return [
     'moderation' => [
-        'approved' => ['approved', 10, 'Laporan disetujui moderator'],
         'verified' => ['approved', 10, 'Laporan disetujui moderator'],
         // Later stages of the moderation flow are still "approved"; if they were
         // missing, forwarding a report would delete its points.

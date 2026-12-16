@@ -24,7 +24,7 @@ class ReputationTest extends TestCase
         return DamageReport::create(array_merge([
             'user_id' => $owner->id,
             'heritage_site_id' => $site->id,
-            'status' => 'submitted',
+            'status' => 'pending',
             'category' => 'vandalism',
             'severity' => 3,
             'description' => 'Coretan spidol pada relief.',
@@ -44,7 +44,7 @@ class ReputationTest extends TestCase
         $owner = User::factory()->create();
         $report = $this->report($owner);
 
-        $report->update(['status' => 'approved']);
+        $report->update(['status' => 'verified']);
 
         $this->assertSame(10, $this->points($owner));
         $this->assertDatabaseHas('reputation_events', ['damage_report_id' => $report->id, 'outcome' => 'approved', 'points' => 10]);
@@ -84,7 +84,7 @@ class ReputationTest extends TestCase
         $owner = User::factory()->create();
         $report = $this->report($owner);
 
-        $report->update(['status' => 'approved']);
+        $report->update(['status' => 'verified']);
         $report->update(['status' => 'rejected']);
 
         $this->assertSame(-10, $this->points($owner));          // not 0, and not +10 - 10 stacked twice
@@ -96,8 +96,8 @@ class ReputationTest extends TestCase
         $owner = User::factory()->create();
         $report = $this->report($owner);
 
-        $report->update(['status' => 'approved']);
-        $report->update(['status' => 'submitted']);
+        $report->update(['status' => 'verified']);
+        $report->update(['status' => 'pending']);
 
         $this->assertSame(0, $this->points($owner));
         $this->assertDatabaseCount('reputation_events', 0);
@@ -108,10 +108,24 @@ class ReputationTest extends TestCase
         $owner = User::factory()->create();
         $report = $this->report($owner);
 
-        $report->update(['status' => 'approved']);
+        $report->update(['status' => 'verified']);
         $report->update(['description' => 'Deskripsi diperbarui oleh pelapor.']);
 
         $this->assertSame(10, $this->points($owner));
+    }
+
+    public function test_points_stay_when_an_approved_report_moves_through_the_flow(): void
+    {
+        $owner = User::factory()->create();
+        $report = $this->report($owner);
+
+        foreach (['verified', 'forwarded', 'in_progress', 'resolved'] as $status) {
+            $report->update(['status' => $status]);
+
+            $this->assertSame(10, $this->points($owner), "points lost at status {$status}");
+        }
+
+        $this->assertDatabaseCount('reputation_events', 1);
     }
 
     // ---- community outcomes -------------------------------------------------------------
@@ -163,7 +177,7 @@ class ReputationTest extends TestCase
         $owner = User::factory()->create();
         $report = $this->report($owner);
 
-        $report->update(['status' => 'approved']);
+        $report->update(['status' => 'verified']);
         User::factory()->count(DamageReport::CONFIRMS_TO_VERIFY)->create()->each(
             fn (User $u) => $this->actingAs($u)->post(route('reports.verify', $report), ['verdict' => 'confirm'])
         );
@@ -176,7 +190,7 @@ class ReputationTest extends TestCase
         $owner = User::factory()->create();
         $other = User::factory()->create();
 
-        $this->report($owner)->update(['status' => 'approved']);
+        $this->report($owner)->update(['status' => 'verified']);
 
         $this->assertSame(0, $this->points($other));
     }
@@ -206,7 +220,7 @@ class ReputationTest extends TestCase
         $me = User::factory()->create();
         $other = User::factory()->create();
 
-        $this->report($me)->update(['status' => 'approved']);
+        $this->report($me)->update(['status' => 'verified']);
         $othersReport = $this->report($other);
         $othersReport->update(['status' => 'rejected']);
 
@@ -225,7 +239,7 @@ class ReputationTest extends TestCase
         $owner = User::factory()->create();
         $report = $this->report($owner);
 
-        $report->update(['status' => 'approved']);
+        $report->update(['status' => 'verified']);
         $report->update(['status' => 'rejected']);
 
         $this->assertSame(1, ReputationEvent::where('damage_report_id', $report->id)->where('source', 'moderation')->count());

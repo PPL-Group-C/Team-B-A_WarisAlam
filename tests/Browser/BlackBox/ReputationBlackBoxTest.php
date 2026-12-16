@@ -37,7 +37,7 @@ class ReputationBlackBoxTest extends DuskTestCase
     /** TC-REP-P01 | EP | an approved report earns +10 and shows in the history */
     public function test_tc_rep_p01_approved_report_earns_points(): void
     {
-        $this->seedReport($this->owner)->update(['status' => 'approved']);
+        $this->seedReport($this->owner)->update(['status' => 'verified']);
 
         $this->browse(function (Browser $b) {
             $b->loginAs($this->owner)->visit('/poin')
@@ -52,7 +52,7 @@ class ReputationBlackBoxTest extends DuskTestCase
     /** TC-REP-P02 | EP | the header shows the total and the tier */
     public function test_tc_rep_p02_header_shows_points_and_tier(): void
     {
-        $this->seedReport($this->owner)->update(['status' => 'approved']);
+        $this->seedReport($this->owner)->update(['status' => 'verified']);
 
         $this->browse(function (Browser $b) {
             $b->loginAs($this->owner)->visit('/laporan')
@@ -88,8 +88,8 @@ class ReputationBlackBoxTest extends DuskTestCase
     /** TC-REP-P04 | EP | points from several reports add up */
     public function test_tc_rep_p04_points_from_two_reports_add_up(): void
     {
-        $this->seedReport($this->owner)->update(['status' => 'approved']);
-        $this->seedReport($this->owner)->update(['status' => 'approved']);
+        $this->seedReport($this->owner)->update(['status' => 'verified']);
+        $this->seedReport($this->owner)->update(['status' => 'verified']);
 
         $this->browse(function (Browser $b) {
             $b->loginAs($this->owner)->visit('/poin')
@@ -102,7 +102,7 @@ class ReputationBlackBoxTest extends DuskTestCase
     /** TC-REP-P05 | EP | the page shows the tier and the way to the next tier */
     public function test_tc_rep_p05_page_shows_tier_and_progress(): void
     {
-        $this->seedReport($this->owner)->update(['status' => 'approved']);
+        $this->seedReport($this->owner)->update(['status' => 'verified']);
 
         $this->browse(function (Browser $b) {
             $b->loginAs($this->owner)->visit('/poin')
@@ -116,7 +116,7 @@ class ReputationBlackBoxTest extends DuskTestCase
     /** TC-REP-P06 | EP | recognition: a named reporter's tier is shown on the report card */
     public function test_tc_rep_p06_tier_is_shown_next_to_a_named_reporter(): void
     {
-        $this->seedReport($this->owner, ['is_anonymous' => false])->update(['status' => 'approved']);
+        $this->seedReport($this->owner, ['is_anonymous' => false])->update(['status' => 'verified']);
 
         $this->browse(function (Browser $b) {
             $b->visit('/laporan')
@@ -161,7 +161,7 @@ class ReputationBlackBoxTest extends DuskTestCase
     /** TC-REP-N03 | EP | an anonymous reporter's tier is never shown publicly */
     public function test_tc_rep_n03_anonymous_reporter_has_no_public_tier(): void
     {
-        $this->seedReport($this->owner, ['is_anonymous' => true])->update(['status' => 'approved']);
+        $this->seedReport($this->owner, ['is_anonymous' => true])->update(['status' => 'verified']);
 
         $this->browse(function (Browser $b) {
             $b->visit('/laporan')
@@ -176,7 +176,7 @@ class ReputationBlackBoxTest extends DuskTestCase
     /** TC-REP-N04 | EP | another user's points are not visible on my page */
     public function test_tc_rep_n04_other_users_points_are_not_shown(): void
     {
-        $this->seedReport($this->owner)->update(['status' => 'approved']);
+        $this->seedReport($this->owner)->update(['status' => 'verified']);
         $other = $this->seedUser('Siti Rahma');
 
         $this->browse(function (Browser $b) use ($other) {
@@ -193,8 +193,8 @@ class ReputationBlackBoxTest extends DuskTestCase
     public function test_tc_rep_n05_reverting_an_approval_removes_the_points(): void
     {
         $report = $this->seedReport($this->owner);
-        $report->update(['status' => 'approved']);
-        $report->update(['status' => 'submitted']);
+        $report->update(['status' => 'verified']);
+        $report->update(['status' => 'pending']);
 
         $this->browse(function (Browser $b) {
             $b->loginAs($this->owner)->visit('/poin')
