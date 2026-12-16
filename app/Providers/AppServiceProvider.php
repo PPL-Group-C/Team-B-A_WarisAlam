@@ -30,5 +30,9 @@ class AppServiceProvider extends ServiceProvider
         // Moderasi laporan: hanya akun aktif dengan role moderator atau admin (bukan daftar email).
         Gate::define('moderate-reports', fn (User $user): bool => $user->is_active !== false
             && $user->hasRole(['moderator', 'admin']));
+
+        // Dasbor instansi (PBI-26/27): petugas instansi aktif; admin dapat melihat semua wilayah.
+        Gate::define('handle-agency-reports', fn (User $user): bool => $user->is_active !== false
+            && $user->hasRole(['instansi', 'admin']));
     }
 }

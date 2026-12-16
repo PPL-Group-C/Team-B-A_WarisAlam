@@ -1,7 +1,7 @@
 {{--
-    Layout SEMENTARA untuk modul Moderasi (F08).
-    Setelah layout utama dari tim fondasi tersedia, cukup ganti
-    @extends('moderation.layout') di moderation/index.blade.php.
+    Layout panel kerja: dasbor Moderasi dan dasbor Instansi (PBI-26).
+    Section opsional: role-label (nama peran di pojok kanan atas),
+    search-action (tujuan kotak pencarian di header).
 --}}
 <!DOCTYPE html>
 <html lang="id">
@@ -51,7 +51,7 @@
         </a>
 
         {{-- Pencarian global (sementara diarahkan ke pencarian antrean moderasi sampai fitur pencarian situs tersedia). --}}
-        <form method="GET" action="{{ route('moderation.index') }}" class="hidden max-w-md flex-1 md:block" role="search">
+        <form method="GET" action="@yield('search-action', route('moderation.index'))" class="hidden max-w-md flex-1 md:block" role="search">
             <label class="relative block">
                 <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-forest/60"></i>
                 <input type="search" name="q" value="{{ request('q') }}"
@@ -72,7 +72,7 @@
                     </span>
                     <span class="hidden text-xs leading-tight sm:block">
                         <span class="block font-semibold">{{ auth()->user()->name }}</span>
-                        <span class="block text-forest">Moderator</span>
+                        <span class="block text-forest">@yield('role-label', 'Moderator')</span>
                     </span>
                     <i data-lucide="chevron-down" class="hidden h-4 w-4 text-forest/60 sm:block"></i>
                 </div>
@@ -88,8 +88,8 @@
                 ['Detail Situs', '#', false],
                 ['Laporan Saya', '#', false],
                 ['Adopsi & Check-in', '#', false],
-                ['Moderasi', route('moderation.index'), true],
-                ['Petugas BPK/BKSDA', '#', false],
+                ['Moderasi', route('moderation.index'), request()->routeIs('moderation.*')],
+                ['Petugas BPK/BKSDA', Route::has('agency.index') ? route('agency.index') : '#', request()->routeIs('agency.*')],
                 ['Admin & Statistik', '#', false],
             ] as [$label, $href, $active])
                 <li>

@@ -121,6 +121,18 @@ trait ModerationTestData
         return $this->report($attributes + ['status' => ReportStatus::Pending->value], $minutesAgo, $site, $offsetMeters);
     }
 
+    /** Laporan yang sudah diteruskan ke instansi sebuah provinsi (PBI-25), untuk dasbor instansi. */
+    protected function forwardedTo(string $province, array $attributes = [], int $minutesAgo = 60, ?string $siteName = null, string $status = 'forwarded'): DamageReport
+    {
+        $site = $this->site($siteName ?? 'Situs '.$province.' '.uniqid(), ['province' => $province]);
+
+        return $this->report(array_merge([
+            'status' => $status,
+            'forwarded_province' => $province,
+            'forwarded_at' => Carbon::now()->subMinutes($minutesAgo),
+        ], $attributes), $minutesAgo, $site);
+    }
+
     /** Laporan $child sudah ditandai duplikat dari $parent (status Ditolak). */
     protected function markedDuplicate(DamageReport $child, DamageReport $parent): DamageReport
     {
