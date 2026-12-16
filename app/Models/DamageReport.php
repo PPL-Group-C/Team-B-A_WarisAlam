@@ -30,6 +30,7 @@ class DamageReport extends Model
             'submitted_at' => 'datetime',
             'moderated_at' => 'datetime', // F08
             'rejected_as_duplicate' => 'boolean', // F08
+            'forwarded_at' => 'datetime', // PBI-25
         ];
     }
 

@@ -165,6 +165,9 @@
         </section>
     @endif
 
+    {{-- ===== Penerusan ke instansi (PBI-25) ===== --}}
+    @include('moderation.partials.forwarding')
+
     {{-- ===== Duplikat (PBI-24) ===== --}}
     @include('moderation.partials.duplicates')
 

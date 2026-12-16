@@ -7,14 +7,16 @@ use App\Exceptions\InvalidDuplicateException;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Models\DamageReport;
 use App\Services\DuplicateReportService;
+use App\Services\ReportForwardingService;
 use App\Services\ReportStatusService;
 use App\Support\ReportPresenter;
+use Closure;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
 /**
- * F08 Moderasi (PBI-23/24): Setujui / Tolak / Konfirmasi Selesai / Tandai Duplikat.
+ * Moderasi (PBI-23/24/25): Setujui / Tolak / Konfirmasi Selesai / Tandai Duplikat / Teruskan ke Instansi.
  * Semua perubahan status lewat ReportStatusService.
  */
 class ModerationActionController extends Controller
@@ -22,7 +24,10 @@ class ModerationActionController extends Controller
     /** Parameter antrean yang dipertahankan setelah aksi (tanpa "report"). */
     private const QUEUE_PARAMS = ['q', 'status', 'category', 'severity', 'sort'];
 
-    public function __construct(private readonly ReportStatusService $statuses) {}
+    public function __construct(
+        private readonly ReportStatusService $statuses,
+        private readonly ReportForwardingService $forwarding,
+    ) {}
 
     public function approve(Request $request, DamageReport $report): RedirectResponse
     {
@@ -48,8 +53,9 @@ class ModerationActionController extends Controller
             array_unshift($notes, "Tingkat kerusakan diubah dari Level {$report->severity} menjadi Level {$newSeverity}.");
         }
 
+        // Setelah disetujui, sistem langsung meneruskan laporan ke instansi (PBI-25, ForwardVerifiedReport).
         return $this->apply($request, $report, ReportStatus::Verified, $notes, $attributes,
-            'Laporan '.ReportPresenter::code($report->id).' disetujui dan berstatus Terverifikasi.');
+            fn (DamageReport $r) => $this->approvedMessage($r));
     }
 
     public function reject(Request $request, DamageReport $report): RedirectResponse
@@ -118,13 +124,46 @@ class ModerationActionController extends Controller
             'Laporan '.ReportPresenter::code($report->id).' ditandai sebagai duplikat dari '.ReportPresenter::code($parent->id).'.');
     }
 
+    /** PBI-25: teruskan ulang laporan "Terverifikasi" yang tertunda (mis. setelah admin menugaskan petugas). */
+    public function forward(Request $request, DamageReport $report): RedirectResponse
+    {
+        Gate::authorize('moderate-reports');
+
+        $outcome = $this->forwarding->forward($report, $request->user());
+        $report->refresh();
+        $code = ReportPresenter::code($report->id);
+
+        if (! $outcome->isForwarded()) {
+            return redirect()->route('moderation.index', $this->queueQuery($request) + ['report' => $report->id])
+                ->with('error', "Laporan {$code} belum diteruskan. ".$outcome->message($this->forwarding->provinceFor($report)));
+        }
+
+        return redirect()->route('moderation.index', $this->queueQuery($request) + ['report' => $report->id])
+            ->with('success', "Laporan {$code} telah diteruskan ke instansi Provinsi {$report->forwarded_province}.");
+    }
+
+    private function approvedMessage(DamageReport $report): string
+    {
+        $report->refresh();
+        $code = ReportPresenter::code($report->id);
+
+        if ($report->status === ReportStatus::Forwarded->value) {
+            return "Laporan {$code} disetujui dan diteruskan ke instansi Provinsi {$report->forwarded_province}.";
+        }
+
+        $outcome = $this->forwarding->check($report);
+
+        return "Laporan {$code} disetujui dan berstatus Terverifikasi. "
+            .$outcome->message($this->forwarding->provinceFor($report));
+    }
+
     private function apply(
         Request $request,
         DamageReport $report,
         ReportStatus $to,
         array $notes,
         array $attributes,
-        string $success,
+        string|Closure $success,
     ): RedirectResponse {
         try {
             $this->statuses->transition(
@@ -140,7 +179,8 @@ class ModerationActionController extends Controller
         }
 
         // Tanpa "report" → kartu teratas antrean (laporan berikutnya) otomatis terpilih.
-        return redirect()->route('moderation.index', $this->queueQuery($request))->with('success', $success);
+        return redirect()->route('moderation.index', $this->queueQuery($request))
+            ->with('success', $success instanceof Closure ? $success($report) : $success);
     }
 
     private function queueQuery(Request $request): array

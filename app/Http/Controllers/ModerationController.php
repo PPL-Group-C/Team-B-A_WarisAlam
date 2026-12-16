@@ -7,6 +7,7 @@ use App\Enums\ReportStatus;
 use App\Models\DamageReport;
 use App\Models\ReportStatusHistory;
 use App\Services\DuplicateReportService;
+use App\Services\ReportForwardingService;
 use App\Services\ReportStatusService;
 use App\Support\ExifReader;
 use App\Support\ReportPresenter;
@@ -31,7 +32,7 @@ class ModerationController extends Controller
         'confirmations' => 'Konfirmasi warga terbanyak',
     ];
 
-    public function index(Request $request, ReportStatusService $statuses, DuplicateReportService $duplicates): View
+    public function index(Request $request, ReportStatusService $statuses, DuplicateReportService $duplicates, ReportForwardingService $forwarding): View
     {
         $filters = array_filter($request->validate([
             'q' => ['nullable', 'string', 'max:100'],
@@ -58,6 +59,10 @@ class ModerationController extends Controller
             'returnQuery' => http_build_query(array_intersect_key($filters, array_flip(['q', 'status', 'category', 'severity', 'sort']))),
             'reporterStats' => $selected ? $this->reporterStats($selected) : null,
             'evidence' => $selected ? $this->evidence($selected) : null,
+            // PBI-25: alasan laporan "Terverifikasi" belum diteruskan ke instansi.
+            'forwarding' => $selected?->status === ReportStatus::Verified->value
+                ? ['outcome' => $forwarding->check($selected), 'province' => $forwarding->provinceFor($selected)]
+                : null,
             'candidateMap' => $duplicates->candidateMapFor($queue->getCollection()),
             'candidates' => $selectedIsPending ? $duplicates->candidatesFor($selected) : collect(),
             'parentOptions' => $selectedIsPending ? $duplicates->eligibleParents($selected) : collect(),
