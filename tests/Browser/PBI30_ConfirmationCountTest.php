@@ -48,7 +48,7 @@ class PBI30_ConfirmationCountTest extends DuskTestCase
             $browser->openReport($b->id);
             $browser->assertSeeIn('[data-testid="confirm-count"]', '1')
                 ->assertSeeIn('[data-testid="dispute-count"]', '2')
-                ->assertSeeIn('[data-testid="disputed-warning"]', 'Bantahan lebih banyak dari konfirmasi');
+                ->assertSeeIn('[data-testid="disputed-warning"]', 'Jumlah bantahan melebihi jumlah konfirmasi');
         });
     }
 
@@ -62,11 +62,11 @@ class PBI30_ConfirmationCountTest extends DuskTestCase
         $this->votes($three, confirms: 3);
 
         $this->browse(function (Browser $browser) use ($none, $one, $three) {
-            $browser->loginAs($this->moderator)->visit(new ModerationPage);
+            $browser->loginAs($this->moderator)->visit(new ModerationPage)->filter(['sort' => 'oldest']);
             $this->assertSame([$none->id, $one->id, $three->id], ModerationPage::queueIds($browser));
 
             $browser->filter(['sort' => 'confirmations']);
-            $browser->assertSee('Urutkan: Konfirmasi warga terbanyak');
+            $browser->assertSee('Urutan: Konfirmasi warga terbanyak');
             $this->assertSame([$three->id, $one->id, $none->id], ModerationPage::queueIds($browser));
         });
     }

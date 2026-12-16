@@ -12,6 +12,7 @@ use App\Services\DuplicateReportService;
 use App\Services\ReportStatusService;
 use Database\Factories\DamageReportFactory;
 use Illuminate\Database\Seeder;
+use Spatie\Permission\Models\Role;
 use Illuminate\Support\Facades\Storage;
 
 /**
@@ -21,7 +22,7 @@ use Illuminate\Support\Facades\Storage;
  *   php artisan db:seed --class=ModerationDemoSeeder
  *
  * Akun moderator: moderator@warisalam.test (password: password).
- * Pastikan MODERATOR_EMAILS=moderator@warisalam.test ada di .env.
+ * Akun ini diberi role "moderator" (spatie) agar dapat membuka /moderasi.
  */
 class ModerationDemoSeeder extends Seeder
 {
@@ -33,6 +34,8 @@ class ModerationDemoSeeder extends Seeder
 
         $sites = $this->sites();
         $moderator = $this->user('Akmal (Moderator)', self::MODERATOR_EMAIL);
+        Role::findOrCreate('moderator', 'web');
+        $moderator->assignRole('moderator');
         $warga = collect([
             ['Rian Hidayat', 'rian'], ['Dwi Santoso', 'dwi'], ['Siti Rahma', 'siti'],
             ['Komunitas Penjaga Muaro Jambi', 'muarojambi'], ['Budi Hartono', 'budi'],
@@ -89,9 +92,9 @@ class ModerationDemoSeeder extends Seeder
         ];
         foreach ($votes as $reportIdx => $byUser) {
             foreach ($byUser as $userIdx => $type) {
-                $reports[$reportIdx]->confirmations()->create([
+                $reports[$reportIdx]->verifications()->create([
                     'user_id' => $warga[$userIdx]->id,
-                    'type' => ConfirmationType::from($type),
+                    'verdict' => ConfirmationType::from($type)->value,
                 ]);
             }
         }
@@ -108,10 +111,6 @@ class ModerationDemoSeeder extends Seeder
 
         // Contoh duplikat yang sudah ditautkan (PBI-24): laporan galian Sangiran kedua (±5 m, 1 jam) → laporan pertama.
         app(DuplicateReportService::class)->markAsDuplicate($reports[12], $reports[6], $moderator);
-
-        if (! in_array(self::MODERATOR_EMAIL, config('moderation.moderator_emails'), true)) {
-            $this->command?->warn('Tambahkan MODERATOR_EMAILS='.self::MODERATOR_EMAIL.' ke .env agar akun ini bisa membuka /moderasi.');
-        }
 
         $this->command?->info("Moderator: {$moderator->email} (id {$moderator->id}) → /dev/login-as/{$moderator->id}");
     }
