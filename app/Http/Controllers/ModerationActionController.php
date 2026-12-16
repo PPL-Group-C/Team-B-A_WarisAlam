@@ -31,6 +31,10 @@ class ModerationActionController extends Controller
         $data = $request->validate([
             'severity' => ['nullable', 'integer', 'between:1,5'],
             'moderator_note' => ['nullable', 'string', 'max:2000'],
+        ], [
+            'severity.integer' => 'Tingkat kerusakan harus dipilih dari Level 1 sampai Level 5.',
+            'severity.between' => 'Tingkat kerusakan harus dipilih dari Level 1 sampai Level 5.',
+            'moderator_note.max' => 'Catatan moderator maksimal :max karakter.',
         ]);
 
         $attributes = ['moderator_note' => $data['moderator_note'] ?? null];
@@ -41,7 +45,7 @@ class ModerationActionController extends Controller
             $attributes['severity'] = $newSeverity;
             // Simpan nilai asli pelapor hanya pada penyesuaian pertama.
             $attributes['severity_original'] = $report->severity_original ?? $report->severity;
-            array_unshift($notes, "Severity disesuaikan L{$report->severity} → L{$newSeverity}.");
+            array_unshift($notes, "Tingkat kerusakan diubah dari Level {$report->severity} menjadi Level {$newSeverity}.");
         }
 
         return $this->apply($request, $report, ReportStatus::Verified, $notes, $attributes,
@@ -58,6 +62,8 @@ class ModerationActionController extends Controller
         ], [
             'rejection_reason.required' => 'Alasan penolakan wajib diisi.',
             'rejection_reason.min' => 'Alasan penolakan minimal :min karakter.',
+            'rejection_reason.max' => 'Alasan penolakan maksimal :max karakter.',
+            'moderator_note.max' => 'Catatan moderator maksimal :max karakter.',
         ]);
 
         return $this->apply($request, $report, ReportStatus::Rejected,
@@ -66,7 +72,7 @@ class ModerationActionController extends Controller
                 'rejection_reason' => trim($data['rejection_reason']),
                 'moderator_note' => $data['moderator_note'] ?? null,
             ],
-            'Laporan '.ReportPresenter::code($report->id).' ditolak. Alasan tersimpan dan dapat dibaca pelapor.');
+            'Laporan '.ReportPresenter::code($report->id).' ditolak. Alasan penolakan telah disimpan dan dapat dibaca oleh pelapor.');
     }
 
     public function resolve(Request $request, DamageReport $report): RedirectResponse
@@ -78,10 +84,11 @@ class ModerationActionController extends Controller
         ], [
             'resolution_note.required' => 'Catatan penyelesaian wajib diisi.',
             'resolution_note.min' => 'Catatan penyelesaian minimal :min karakter.',
+            'resolution_note.max' => 'Catatan penyelesaian maksimal :max karakter.',
         ]);
 
         return $this->apply($request, $report, ReportStatus::Resolved, [$data['resolution_note']], [],
-            'Penyelesaian laporan '.ReportPresenter::code($report->id).' dikonfirmasi.');
+            'Penyelesaian laporan '.ReportPresenter::code($report->id).' telah dikonfirmasi.');
     }
 
     public function markDuplicate(Request $request, DamageReport $report, DuplicateReportService $duplicates): RedirectResponse
@@ -93,7 +100,9 @@ class ModerationActionController extends Controller
             'duplicate_note' => ['nullable', 'string', 'max:2000'],
         ], [
             'duplicate_of_id.required' => 'Pilih laporan induk terlebih dahulu.',
+            'duplicate_of_id.integer' => 'Laporan induk tidak valid.',
             'duplicate_of_id.exists' => 'Laporan induk tidak ditemukan.',
+            'duplicate_note.max' => 'Catatan maksimal :max karakter.',
         ]);
 
         $parent = DamageReport::findOrFail($data['duplicate_of_id']);

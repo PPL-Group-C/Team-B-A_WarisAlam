@@ -77,18 +77,15 @@ class DamageReport extends Model
         return $this->duplicate_of_id !== null || $this->rejected_as_duplicate;
     }
 
-    /** Konfirmasi / bantahan warga (PBI-28/30). */
-    public function confirmations(): HasMany
-    {
-        return $this->hasMany(ReportConfirmation::class, 'report_id');
-    }
-
-    /** Tambah atribut confirm_count & dispute_count tanpa N+1. */
+    /**
+     * Tambah atribut confirm_count & dispute_count tanpa N+1 (PBI-30).
+     * Sumbernya suara warga dari fitur konfirmasi laporan (PBI-28, tabel report_verifications).
+     */
     public function scopeWithConfirmationCounts(Builder $query): void
     {
         $query->withCount([
-            'confirmations as confirm_count' => fn (Builder $q) => $q->where('type', ConfirmationType::Confirm->value),
-            'confirmations as dispute_count' => fn (Builder $q) => $q->where('type', ConfirmationType::Dispute->value),
+            'verifications as confirm_count' => fn (Builder $q) => $q->where('verdict', ConfirmationType::Confirm->value),
+            'verifications as dispute_count' => fn (Builder $q) => $q->where('verdict', ConfirmationType::Dispute->value),
         ]);
     }
 

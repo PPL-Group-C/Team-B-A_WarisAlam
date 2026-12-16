@@ -14,11 +14,12 @@ use Database\Factories\HeritageSiteFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Tests\Concerns\CreatesRoleUsers;
 use Tests\TestCase;
 
 class DuplicateReportTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, CreatesRoleUsers;
 
     private User $moderator;
 
@@ -28,17 +29,17 @@ class DuplicateReportTest extends TestCase
     {
         parent::setUp();
 
-        config(['moderation.moderator_emails' => ['mod@warisalam.test']]);
-        $this->moderator = User::factory()->create(['email' => 'mod@warisalam.test']);
+        $this->moderator = $this->userWithRole('moderator');
         $this->site = HeritageSiteFactory::new()->create(['latitude' => -7.7520, 'longitude' => 110.4914]);
     }
 
     private function reportAt(float $offsetMeters = 0, ?\DateTimeInterface $at = null, ?HeritageSite $site = null): DamageReport
     {
+        // Tingkat kerusakan sama → urutan prioritas jatuh ke yang paling lama (tidak acak).
         return DamageReportFactory::new()
             ->atSite($site ?? $this->site, $offsetMeters)
             ->submittedAt($at ?? now())
-            ->create();
+            ->create(['severity' => 3]);
     }
 
     private function mark(DamageReport $report, DamageReport|int $parent, array $extra = [])
@@ -133,7 +134,7 @@ class DuplicateReportTest extends TestCase
         app(DuplicateReportService::class)->markAsDuplicate($child, $parent, $this->moderator);
         $other = $this->reportAt(6);
 
-        $this->assertRefused($this->mark($parent, $other), $parent, 'sudah menjadi induk');
+        $this->assertRefused($this->mark($parent, $other), $parent, 'sudah menjadi laporan induk');
     }
 
     public function test_only_pending_reports_can_be_marked(): void
@@ -143,7 +144,7 @@ class DuplicateReportTest extends TestCase
         foreach (['verified', 'rejected', 'in_progress', 'resolved', 'submitted'] as $status) {
             $report = DamageReportFactory::new()->atSite($this->site)->state(['status' => $status])->create();
 
-            $this->mark($report, $parent)->assertSessionHas('error', fn ($msg) => str_contains($msg, 'Menunggu Kurasi'));
+            $this->mark($report, $parent)->assertSessionHas('error', fn ($msg) => str_contains($msg, 'Menunggu Verifikasi'));
             $this->assertSame($status, $report->fresh()->status);
             $this->assertNull($report->fresh()->duplicate_of_id);
         }
@@ -226,13 +227,13 @@ class DuplicateReportTest extends TestCase
         $this->assertSame([$b->id], $map[$a->id]);
         $this->assertSame([$a->id], $map[$b->id]);
         $this->assertArrayNotHasKey($lonely->id, $map);
-        // $a terpilih otomatis (paling lama): kotak "Terdeteksi Duplikat" di kartunya, "Mirip" di kartu $b.
-        $response->assertSee('Kandidat Duplikat')
-            ->assertSee('Sedang Dinilai')
-            ->assertSee('Terdeteksi Duplikat')
-            ->assertSee('Cocok dengan '.ReportPresenter::code($b->id))
-            ->assertSee('Mirip '.ReportPresenter::code($a->id))
-            ->assertSee('Siap Kurasi');
+        // $a terpilih otomatis (paling lama): kotak "Kemungkinan Duplikat" di kartunya, "Mirip" di kartu $b.
+        $response->assertSee('Kemungkinan Duplikat')
+            ->assertSee('Sedang Diperiksa')
+            ->assertSee('Kemungkinan Duplikat')
+            ->assertSee('Mirip dengan '.ReportPresenter::code($b->id).':')
+            ->assertSee('Mirip dengan '.ReportPresenter::code($a->id))
+            ->assertSee('Siap Diperiksa');
 
         $count = function (): int {
             DB::flushQueryLog();
@@ -241,6 +242,7 @@ class DuplicateReportTest extends TestCase
 
             return count(DB::getQueryLog());
         };
+        $this->actingAs($this->moderator)->get('/moderasi'); // pemanasan: cache role & permission dimuat sekali
         $before = $count();
         foreach (range(1, 8) as $i) {
             $this->reportAt($i * 3, now()->subMinutes($i));
@@ -259,10 +261,10 @@ class DuplicateReportTest extends TestCase
         $this->actingAs($this->moderator)->get(route('moderation.index', ['report' => $report->id]))
             ->assertOk()
             ->assertSee('Deteksi Duplikat')
-            ->assertSee('1 kandidat')
-            ->assertSee('Delta Waktu: Selisih')
-            ->assertSee('Rekomendasi:')
-            ->assertSeeInOrder(['Jadikan', ReportPresenter::code($parent->id), 'Laporan Induk', ReportPresenter::code($report->id)])
+            ->assertSee('1 kemungkinan duplikat')
+            ->assertSee('Selisih Waktu:')
+            ->assertSee('Saran:')
+            ->assertSeeInOrder(['jadikan', ReportPresenter::code($parent->id), 'Laporan Induk', ReportPresenter::code($report->id)])
             ->assertSee('Tandai Duplikat '.ReportPresenter::code($parent->id))
             ->assertSee('Coretan pilox biru di arca Ganesha.')
             ->assertSee('data-action="duplicate"', false);
@@ -287,8 +289,8 @@ class DuplicateReportTest extends TestCase
 
         $response = $this->actingAs($this->moderator)->get('/moderasi');
         $this->assertSame(1, $response->viewData('stats')['duplicates']);
-        $response->assertSee('Digabung Duplikat')
-            ->assertSee('Mesin Deteksi Duplikat Aktif (Radius 50m)')
-            ->assertSee('Lihat Seluruh Log Audit');
+        $response->assertSee('Ditandai Duplikat')
+            ->assertSee('Deteksi Duplikat Otomatis Aktif (Radius 50 m)')
+            ->assertSee('Lihat Semua Laporan');
     }
 }

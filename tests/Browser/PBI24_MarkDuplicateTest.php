@@ -35,17 +35,17 @@ class PBI24_MarkDuplicateTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($first, $second) {
             $browser->loginAs($this->moderator)
                 ->visit(new ModerationPage)
-                ->assertSeeIn(ModerationPage::card($first->id), 'Kandidat Duplikat')
-                ->assertSeeIn(ModerationPage::card($second->id), 'Kandidat Duplikat')
-                ->assertSeeIn(ModerationPage::card($second->id), 'Mirip '.ModerationPage::code($first->id))
-                ->assertSeeIn(ModerationPage::card($first->id), 'Terdeteksi Duplikat');
+                ->assertSeeIn(ModerationPage::card($first->id), 'Kemungkinan Duplikat')
+                ->assertSeeIn(ModerationPage::card($second->id), 'Kemungkinan Duplikat')
+                ->assertSeeIn(ModerationPage::card($second->id), 'Mirip dengan '.ModerationPage::code($first->id))
+                ->assertSeeIn(ModerationPage::card($first->id), 'Mirip dengan '.ModerationPage::code($second->id).':');
 
             $browser->openReport($second->id);
             $browser->assertSeeIn('[data-testid="duplicate-compare"]', 'Laporan Ini: '.ModerationPage::code($second->id))
                 ->assertSeeIn('[data-testid="duplicate-compare"]', 'Pembanding: '.ModerationPage::code($first->id))
-                ->assertSeeIn('[data-testid="delta-time"]', 'Delta Waktu: Selisih')
-                ->assertSeeIn('[data-testid="duplicate-recommendation"]', 'Jadikan '.ModerationPage::code($first->id).' sebagai Laporan Induk')
-                ->assertSeeIn('[data-testid="candidate-count"]', '1 kandidat');
+                ->assertSeeIn('[data-testid="delta-time"]', 'Selisih Waktu:')
+                ->assertSeeIn('[data-testid="duplicate-recommendation"]', 'jadikan '.ModerationPage::code($first->id).' sebagai Laporan Induk')
+                ->assertSeeIn('[data-testid="candidate-count"]', '1 kemungkinan duplikat');
         });
     }
 
@@ -59,7 +59,7 @@ class PBI24_MarkDuplicateTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($parent, $child) {
             $browser->loginAs($this->moderator)
                 ->visit(new ModerationPage)
-                ->assertSeeIn(ModerationPage::stat('terdeteksi-duplikat'), '0');
+                ->assertSeeIn(ModerationPage::stat('laporan-duplikat'), '0');
 
             $browser->openReport($child->id);
             $browser->assertSeeIn('@duplicate-link', 'Tandai Duplikat '.ModerationPage::code($parent->id))
@@ -72,9 +72,9 @@ class PBI24_MarkDuplicateTest extends DuskTestCase
                 ->waitForReload(fn (Browser $b) => $b->press('Ya, Tandai Duplikat'))
                 ->assertSeeIn('@flash', 'ditandai sebagai duplikat dari '.ModerationPage::code($parent->id))
                 ->assertMissing(ModerationPage::card($child->id))
-                ->assertSeeIn(ModerationPage::stat('terdeteksi-duplikat'), '1')
+                ->assertSeeIn(ModerationPage::stat('laporan-duplikat'), '1')
                 ->assertSeeIn('@log-first', ModerationPage::code($child->id))
-                ->assertSeeIn('@log-first', 'Digabung Duplikat');
+                ->assertSeeIn('@log-first', 'Ditandai Duplikat');
 
             $browser->visit(new ModerationPage(['status' => 'all', 'report' => $child->id]))
                 ->assertSeeIn('@detail', 'Status: Ditolak')
@@ -114,8 +114,8 @@ class PBI24_MarkDuplicateTest extends DuskTestCase
                 ->visit(new ModerationPage)
                 ->assertPresent('[data-selected-report="'.$report->id.'"]')
                 ->assertVisible('@duplicate-box')
-                ->assertSeeIn('@duplicate-box', 'Tidak ada kandidat duplikat otomatis')
-                ->assertSeeIn('[data-testid="candidate-count"]', '0 kandidat')
+                ->assertSeeIn('@duplicate-box', 'Sistem tidak menemukan kemungkinan duplikat')
+                ->assertSeeIn('[data-testid="candidate-count"]', '0 kemungkinan duplikat')
                 ->assertMissing('[data-testid="candidate-badge"]');
         });
     }
@@ -135,8 +135,8 @@ class PBI24_MarkDuplicateTest extends DuskTestCase
 
             $browser->loginAs($this->moderator)->visit(new ModerationPage);
             $browser->openReport($report->id);
-            $browser->assertSeeIn('@duplicate-box', 'Tidak ada kandidat duplikat otomatis')
-                ->press('Gabungkan & Konsolidasikan Klaster')
+            $browser->assertSeeIn('@duplicate-box', 'Sistem tidak menemukan kemungkinan duplikat')
+                ->press('Pilih Laporan Induk')
                 ->waitFor('@duplicate-form')
                 ->assertVisible($stupaOption)
                 ->assertVisible($sampahOption)

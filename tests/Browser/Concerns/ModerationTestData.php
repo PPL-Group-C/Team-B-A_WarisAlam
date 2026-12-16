@@ -2,7 +2,10 @@
 
 namespace Tests\Browser\Concerns;
 
-use App\Enums\ConfirmationType;
+use Closure;
+use Laravel\Dusk\Browser;
+use Tests\Concerns\CreatesRoleUsers;
+use ReflectionMethod;
 use App\Enums\DamageCategory;
 use App\Enums\ReportStatus;
 use App\Models\DamageReport;
@@ -10,7 +13,7 @@ use App\Models\HeritageSite;
 use App\Models\User;
 use Database\Factories\DamageReportFactory;
 use Database\Factories\HeritageSiteFactory;
-use Database\Factories\ReportConfirmationFactory;
+use Database\Factories\ReportVerificationFactory;
 use Database\Factories\ReportPhotoFactory;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Carbon;
@@ -24,12 +27,12 @@ use Illuminate\Support\Facades\Storage;
  * database (setujui, tolak, tandai duplikat), jadi wajib dijalankan dengan
  * .env.dusk.local yang menunjuk ke database khusus Dusk (warisalam_dusk).
  * Tabel database itu dikosongkan sebelum setiap test. Server
- * (php artisan serve) harus berjalan di APP_URL, dan email moderator harus
- * terdaftar di MODERATOR_EMAILS.
+ * (php artisan serve) harus berjalan di APP_URL. Akun moderator uji diberi
+ * role "moderator" (spatie), sama seperti akun moderator asli.
  */
 trait ModerationTestData
 {
-    use DatabaseTruncation;
+    use CreatesRoleUsers, DatabaseTruncation;
 
     protected const PHOTO_DIR = 'reports/dusk';
 
@@ -38,19 +41,45 @@ trait ModerationTestData
     /** Dipanggil otomatis oleh Laravel sebelum setiap test. */
     protected function setUpModerationTestData(): void
     {
-        $email = config('moderation.moderator_emails')[0] ?? null;
-
-        if (! $email) {
-            $this->fail('Isi MODERATOR_EMAILS di .env.dusk.local, mis. MODERATOR_EMAILS=moderator@warisalam.test');
-        }
-
-        $this->moderator = User::factory()->create(['name' => 'Rina Moderator', 'email' => $email]);
+        $this->moderator = $this->userWithRole('moderator', ['name' => 'Rina Moderator', 'email' => 'moderator@warisalam.test']);
     }
 
     /** Dipanggil otomatis oleh Laravel setelah setiap test. */
     protected function tearDownModerationTestData(): void
     {
         Storage::disk('public')->deleteDirectory(self::PHOTO_DIR);
+    }
+
+    /**
+     * Jalankan test seperti biasa (DuskTestCase menyimpan screenshot bukti),
+     * lalu beri nomor TC di depan nama file supaya urut sama dengan sheet:
+     * evidence/TC.Moderasi.001_PBI22_ModerationQueueTest-test_....png
+     */
+    public function browse(Closure $callback)
+    {
+        parent::browse($callback);
+
+        $case = $this->testCaseId();
+        $dir = Browser::$storeScreenshotsAt.'/evidence';
+        $prefix = class_basename(static::class).'-'.$this->name();
+
+        if ($case === null) {
+            return;
+        }
+
+        foreach (glob($dir.'/'.$prefix.'*.png') ?: [] as $file) {
+            $target = $dir.'/'.$case.'_'.basename($file);
+            @unlink($target);
+            rename($file, $target);
+        }
+    }
+
+    /** Nomor TC dari komentar di atas method test, mis. "TC.Moderasi.001". */
+    protected function testCaseId(): ?string
+    {
+        $doc = (string) (new ReflectionMethod($this, $this->name()))->getDocComment();
+
+        return preg_match('/TC\.[A-Za-z]+\.\d+/', $doc, $m) ? $m[0] : null;
     }
 
     /** Pengaman: jangan pernah mengosongkan database kerja (mis. warisalam). */
@@ -143,7 +172,7 @@ trait ModerationTestData
 
     protected function votes(DamageReport $report, int $confirms, int $disputes = 0): void
     {
-        ReportConfirmationFactory::new()->count($confirms)->create(['report_id' => $report->id, 'type' => ConfirmationType::Confirm]);
-        ReportConfirmationFactory::new()->count($disputes)->create(['report_id' => $report->id, 'type' => ConfirmationType::Dispute]);
+        ReportVerificationFactory::new()->count($confirms)->create(['damage_report_id' => $report->id]);
+        ReportVerificationFactory::new()->dispute()->count($disputes)->create(['damage_report_id' => $report->id]);
     }
 }

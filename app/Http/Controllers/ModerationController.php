@@ -10,6 +10,7 @@ use App\Services\DuplicateReportService;
 use App\Services\ReportStatusService;
 use App\Support\ExifReader;
 use App\Support\ReportPresenter;
+use App\Support\ReportPriority;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\Request;
@@ -22,9 +23,11 @@ use Illuminate\View\View;
  */
 class ModerationController extends Controller
 {
+    /** Urutan bawaan: prioritas otomatis (lihat App\Support\ReportPriority). */
     public const SORTS = [
-        'oldest' => 'Terlama dulu (FIFO)',
-        'severity' => 'Severity tertinggi',
+        'priority' => 'Prioritas tertinggi (otomatis)',
+        'oldest' => 'Terlama lebih dahulu',
+        'severity' => 'Tingkat kerusakan tertinggi',
         'confirmations' => 'Konfirmasi warga terbanyak',
     ];
 
@@ -37,7 +40,7 @@ class ModerationController extends Controller
             'severity' => ['nullable', 'integer', 'between:1,5'],
             'sort' => ['nullable', Rule::in(array_keys(self::SORTS))],
             'report' => ['nullable', 'integer'],
-        ]), fn ($v) => $v !== null && $v !== '') + ['status' => ReportStatus::Pending->value, 'sort' => 'oldest'];
+        ]), fn ($v) => $v !== null && $v !== '') + ['status' => ReportStatus::Pending->value, 'sort' => 'priority'];
 
         $queue = $this->queueQuery($filters)
             ->paginate(config('moderation.queue_per_page', 15))
@@ -68,8 +71,10 @@ class ModerationController extends Controller
 
     private function queueQuery(array $filters): Builder
     {
-        return DamageReport::query()
-            ->select('damage_reports.*')
+        $query = DamageReport::query()->select('damage_reports.*');
+        ReportPriority::select($query);
+
+        return $query
             ->with([
                 'site:id,name',
                 'user:id,name',
@@ -91,6 +96,7 @@ class ModerationController extends Controller
                     }
                 });
             })
+            ->when($filters['sort'] === 'priority', fn (Builder $q) => ReportPriority::orderByScore($q))
             ->when($filters['sort'] === 'severity', fn (Builder $q) => $q->orderByDesc('severity'))
             ->when($filters['sort'] === 'confirmations', fn (Builder $q) => $q->orderByDesc('confirm_count')->orderBy('dispute_count'))
             ->orderBy('submitted_at')
