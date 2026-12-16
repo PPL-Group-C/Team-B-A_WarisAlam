@@ -29,6 +29,9 @@
                 <p class="mt-1 line-clamp-2 text-xs">{{ $r->description }}</p>
                 <p class="mt-3 text-xs">
                     Dilaporkan oleh {{ $r->reporterNameFor(auth()->user()) }}
+                    @unless ($r->is_anonymous)
+                        <span class="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-forest">{{ \App\Support\Reputation::tier((int) $r->user->reputation_points) }}</span>
+                    @endunless
                     &bull; {{ $r->confirms_count }} Dikonfirmasi &bull; {{ $r->disputes_count }} Disanggah
                 </p>
                 <a href="{{ route('reports.show', $r) }}"

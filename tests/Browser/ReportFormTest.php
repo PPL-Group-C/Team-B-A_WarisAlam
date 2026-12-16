@@ -35,7 +35,7 @@ class ReportFormTest extends DuskTestCase
         });
 
         $this->assertDatabaseHas('damage_reports', [
-            'user_id' => $user->id, 'status' => 'submitted',
+            'user_id' => $user->id, 'status' => 'pending',
             'category' => 'vandalism', 'severity' => 4,
         ]);
         $this->assertDatabaseCount('report_photos', 1);
