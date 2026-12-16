@@ -10,10 +10,22 @@
     <header class="border-b border-stone-200 bg-white">
         <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
             <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-800 font-bold text-white">W</div>
-            <div>
-                <p class="font-semibold leading-tight text-emerald-900">WarisAlam</p>
-                <p class="text-xs text-stone-500">Konservasi Warisan Budaya &amp; Alam Indonesia</p>
-            </div>
+            <a href="{{ url('/') }}">
+                <span class="block font-semibold leading-tight text-emerald-900">WarisAlam</span>
+                <span class="block text-xs text-stone-500">Konservasi Warisan Budaya &amp; Alam Indonesia</span>
+            </a>
+            <nav class="ml-auto flex flex-wrap justify-end gap-x-5 gap-y-1 text-sm text-emerald-900">
+                <a href="{{ route('reports.create') }}" class="hover:underline">Lapor Kerusakan</a>
+                @can('moderate-reports')
+                    <a href="{{ route('moderation.index') }}" class="hover:underline">Moderasi</a>
+                @endcan
+                @can('handle-agency-reports')
+                    <a href="{{ route('agency.index') }}" class="hover:underline">Petugas BPK/BKSDA</a>
+                @endcan
+                @guest
+                    <a href="{{ route('filament.admin.auth.login') }}" class="hover:underline">Masuk</a>
+                @endguest
+            </nav>
         </div>
     </header>
 

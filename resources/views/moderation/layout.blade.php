@@ -83,15 +83,16 @@
     <nav class="border-t border-forest/10">
         <ul class="mx-auto flex max-w-7xl gap-8 overflow-x-auto px-4 text-sm sm:px-8 lg:justify-between">
             @foreach ([
-                ['Jelajah Peta', '#', false],
+                ['Jelajah Peta', route('map.index'), false],
                 ['Lapor Kerusakan', Route::has('reports.create') ? route('reports.create') : '#', false],
                 ['Detail Situs', '#', false],
                 ['Laporan Saya', '#', false],
                 ['Adopsi & Check-in', '#', false],
                 ['Moderasi', route('moderation.index'), request()->routeIs('moderation.*')],
                 ['Petugas BPK/BKSDA', Route::has('agency.index') ? route('agency.index') : '#', request()->routeIs('agency.*')],
-                ['Admin & Statistik', '#', false],
+                ['Admin & Statistik', auth()->user()?->hasRole('admin') ? route('filament.admin.resources.users.index') : null, false],
             ] as [$label, $href, $active])
+                @continue($href === null)
                 <li>
                     <a href="{{ $href }}"
                        class="block whitespace-nowrap border-b-2 py-3 {{ $active ? 'border-forest font-semibold text-forest' : 'border-transparent hover:text-forest' }}">
