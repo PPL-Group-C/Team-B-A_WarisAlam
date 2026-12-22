@@ -16,3 +16,6 @@ Artisan::command('sites:recalculate-scores', function (ThreatScoreService $score
 
 // PBI-33: needs `php artisan schedule:work` locally, or cron running `schedule:run` every minute on a server.
 Schedule::command('sites:recalculate-scores')->hourly();
+
+// PBI-35: sends the waiting emails, so no separate `queue:work` has to stay open.
+Schedule::command('queue:work --stop-when-empty --max-time=50')->everyMinute()->withoutOverlapping(5);
