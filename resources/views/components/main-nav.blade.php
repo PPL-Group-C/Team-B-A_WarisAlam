@@ -3,7 +3,8 @@
 {{-- The one menu for every public page. A null link is hidden (other roles only); false means the page does not exist yet. --}}
 <nav class="border-t border-[#05452b]/10" aria-label="Menu utama">
     <div class="mx-auto flex {{ $width }} gap-6 text-sm">
-        <ul class="flex min-w-0 flex-1 flex-wrap gap-x-6">
+        {{-- One row that scrolls sideways on phones, wraps on wider screens. --}}
+        <ul class="flex min-w-0 flex-1 gap-x-6 overflow-x-auto sm:flex-wrap">
             @foreach ([
                 ['Jelajahi Peta', route('map.index'), request()->routeIs('map.*')],
                 ['Lapor Kerusakan', route('reports.create'), request()->routeIs('reports.create')],

@@ -40,11 +40,11 @@
             </span>
         </a>
 
-        <div class="relative hidden max-w-md flex-1 md:block">
+        <form method="GET" action="{{ route('map.index') }}" role="search" class="relative hidden max-w-md flex-1 md:block">
             <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"></i>
-            <input type="search" placeholder="Cari situs cagar budaya &amp; warisan alam (misal: Borobudur, Sangiran)"
+            <input type="search" name="q" aria-label="Cari situs" placeholder="Cari situs cagar budaya &amp; warisan alam (misal: Borobudur, Sangiran)"
                    class="w-full rounded-lg bg-mint py-2 pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-forest">
-        </div>
+        </form>
 
         @auth
             <div class="flex items-center gap-5">
@@ -82,7 +82,7 @@
         </div>
         <div>
             <p class="mb-2 text-base font-bold text-forest">Modul Navigasi</p>
-            <ul class="space-y-1 text-xs"><li>Katalog Cagar Budaya</li><li>Peta Kerusakan Spasial</li><li>Standar SOP Pelaporan Cepat</li><li>Buku Panduan Relawan</li></ul>
+            <ul class="space-y-1 text-xs"><li><a href="{{ route('map.index') }}#site-list-title" class="hover:underline">Katalog Cagar Budaya</a></li><li><a href="{{ route('map.index') }}" class="hover:underline">Peta Kerusakan Spasial</a></li><li>Standar SOP Pelaporan Cepat</li><li>Buku Panduan Relawan</li></ul>
         </div>
         <div>
             <p class="mb-2 text-base font-bold text-forest">Bantuan</p>
