@@ -4,6 +4,8 @@ use App\Http\Controllers\DamageReportController;
 use App\Http\Controllers\MapController;
 use App\Http\Controllers\ReportVerificationController;
 use App\Http\Controllers\ReputationController;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 
 if (app()->environment('local')) {
@@ -29,6 +31,15 @@ Route::get('/laporan/{report}', [DamageReportController::class, 'show'])
     ->whereNumber('report')->name('reports.show');
 
 Route::middleware('auth')->group(function () {
+    // Filament's own logout answers 403 to a deactivated account; this one always works.
+    Route::post('/keluar', function (Request $request) {
+        Auth::guard('web')->logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return redirect('/');
+    })->name('logout');
+
     Route::get('/laporan/baru', [DamageReportController::class, 'create'])->name('reports.create');
     Route::post('/laporan', [DamageReportController::class, 'store'])->name('reports.store');
 
