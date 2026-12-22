@@ -9,10 +9,11 @@ use App\Models\User;
 use Database\Factories\DamageReportFactory;
 use Database\Factories\HeritageSiteFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Mail;
 use Tests\Concerns\CreatesRoleUsers;
 use Tests\TestCase;
 
-/** PBI-34 (in-app notifications) and PBI-36 (adopted site gets worse). */
+/** PBI-34 (in-app notifications), PBI-35 (email) and PBI-36 (adopted site gets worse). */
 class NotificationTest extends TestCase
 {
     use CreatesRoleUsers;
@@ -84,6 +85,35 @@ class NotificationTest extends TestCase
         $this->get('/notifikasi')->assertSee('Baru</span>', false);
         $this->get('/notifikasi')->assertDontSee('Baru</span>', false)->assertSee('Laporan disetujui');
         $this->get('/laporan')->assertDontSee('belum dibaca');
+    }
+
+    public function test_email_goes_to_the_reporter_with_a_full_link_and_without_the_internal_note(): void
+    {
+        $reporter = User::factory()->create();
+        $report = $this->report($reporter);
+
+        $this->approve($report);
+
+        $mail = Mail::getSymfonyTransport()->messages()->sole()->getOriginalMessage();
+        $this->assertSame($reporter->email, $mail->getTo()[0]->getAddress());
+        $this->assertSame('Laporan disetujui: '.$report->site->name, $mail->getSubject());
+        $this->assertStringContainsString('href="'.route('reports.show', $report).'"', $mail->getHtmlBody());
+        $this->assertStringNotContainsString('rahasia', $mail->getHtmlBody());
+    }
+
+    public function test_broken_mail_server_does_not_stop_the_moderator(): void
+    {
+        config(['queue.default' => 'database', 'mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);
+        $reporter = User::factory()->create();
+
+        $this->approve($this->report($reporter));
+
+        $this->assertSame(['Laporan disetujui'], $this->titles($reporter)); // the bell does not wait for the queue
+        $this->assertDatabaseCount('jobs', 1);
+
+        $this->artisan('queue:work --stop-when-empty');
+        $this->assertDatabaseCount('jobs', 1); // kept for another try
+        $this->assertDatabaseCount('failed_jobs', 0);
     }
 
     public function test_list_is_private(): void
