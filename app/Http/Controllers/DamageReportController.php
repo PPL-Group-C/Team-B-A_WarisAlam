@@ -60,6 +60,17 @@ class DamageReportController extends Controller
         return view('reports.index', compact('reports'));
     }
 
+    /** PBI-19: every report of the logged-in user, drafts and rejected ones included. */
+    public function mine(Request $request)
+    {
+        $reports = DamageReport::with('site')
+            ->whereBelongsTo($request->user())
+            ->latest('id')
+            ->paginate(12);
+
+        return view('reports.mine', compact('reports'));
+    }
+
     /** One report with its verification panel (HTML), or JSON when the client asks for it. */
     public function show(Request $request, DamageReport $report)
     {

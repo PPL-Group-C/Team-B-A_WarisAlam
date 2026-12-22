@@ -19,6 +19,14 @@ class ReportStatusHistory extends Model
         ];
     }
 
+    /** The note, unless it was written for staff only (the approval note is meant for the agency). */
+    public function publicNote(): ?string
+    {
+        return in_array($this->to_status, [ReportStatus::Forwarded, ReportStatus::InProgress, ReportStatus::Resolved], true)
+            ? $this->note
+            : null;
+    }
+
     public function report(): BelongsTo
     {
         return $this->belongsTo(DamageReport::class, 'report_id');

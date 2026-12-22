@@ -46,6 +46,8 @@
         </p>
     </header>
 
+    @includeWhen($isOwner, 'reports.partials.timeline')
+
     @if ($report->photos->isNotEmpty())
         <div class="grid gap-3 md:grid-cols-2">
             @foreach ($report->photos as $photo)
