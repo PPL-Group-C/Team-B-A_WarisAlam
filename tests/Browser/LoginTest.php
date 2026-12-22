@@ -25,8 +25,8 @@ class LoginTest extends DuskTestCase
                 ->type('input[type="email"]', 'admin@warisalam.test')
                 ->type('input[type="password"]', 'password')
                 ->press('Sign in')
-                ->waitForLocation('/admin', 10)
-                ->assertPathIs('/admin')
+                ->waitForLocation('/admin/users', 10)
+                ->assertPathIs('/admin/users')
                 ->assertSee('WarisAlam');
         });
     }

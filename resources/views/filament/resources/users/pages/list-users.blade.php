@@ -1,5 +1,43 @@
 <x-filament-panels::page>
+    {{-- Plain CSS: the admin panel does not load Tailwind utility classes. --}}
     <style>
+        .waris-users-header {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 16px;
+            margin-bottom: 24px;
+        }
+
+        .waris-users-header small {
+            color: #065f46;
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: .1em;
+        }
+
+        .waris-users-header h1 {
+            margin: 6px 0;
+            color: #111827;
+            font-size: 24px;
+            font-weight: 700;
+            line-height: 1.25;
+        }
+
+        .waris-users-header p {
+            color: #6b7280;
+            font-size: 14px;
+        }
+
+        .waris-users .fi-tabs {
+            margin-bottom: 20px;
+        }
+
+        .waris-users .fi-ta-table thead th {
+            background: var(--waris-light);
+        }
+
         .waris-users {
             --waris-dark: #064e3b;
             --waris-light: #e7f5eb;
@@ -60,17 +98,13 @@
     </style>
 
     <div class="waris-users">
-        <div class="mb-6 flex flex-wrap items-center justify-between gap-4">
+        <div class="waris-users-header">
             <div>
-                <div class="mb-2 text-xs font-semibold uppercase tracking-widest text-emerald-800">
-                    WARIS ALAM / ADMINISTRASI
-                </div>
+                <small>WARIS ALAM / ADMINISTRASI</small>
 
-                <h2 class="text-2xl font-bold tracking-tight text-gray-900">
-                    Tata Kelola Akun & Penugasan Yurisdiksi
-                </h2>
+                <h1>Tata Kelola Akun & Penugasan Yurisdiksi</h1>
 
-                <p class="mt-2 text-sm text-gray-500">
+                <p>
                     Manajemen hak akses, penugasan wilayah Balai Pelestarian Kebudayaan (BPK) & Balai KSDA.
                 </p>
             </div>

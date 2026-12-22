@@ -45,10 +45,10 @@ class ListUsers extends ListRecords
                     fn (Builder $roleQuery) => $roleQuery->where('name', 'moderator')
                 )),
 
-            'warga' => Tab::make('Relawan/Citizen')
-                ->modifyQueryUsing(fn (Builder $query) => $query->whereHas(
-                    'roles',
-                    fn (Builder $roleQuery) => $roleQuery->where('name', 'warga')
+            'warga' => Tab::make('Warga/Relawan')
+                ->modifyQueryUsing(fn (Builder $query) => $query->where(
+                    // An account without a role is a citizen.
+                    fn (Builder $query) => $query->whereDoesntHave('roles')->orWhereRelation('roles', 'name', 'warga')
                 )),
         ];
     }

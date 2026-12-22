@@ -185,7 +185,7 @@ class AgencyReportController extends Controller
      */
     private function provincesOf(User $user): ?array
     {
-        if ($user->hasRole('admin')) {
+        if ($user->isAdmin()) {
             return null;
         }
 

@@ -14,19 +14,8 @@
                 <span class="block font-semibold leading-tight text-emerald-900">WarisAlam</span>
                 <span class="block text-xs text-stone-500">Konservasi Warisan Budaya &amp; Alam Indonesia</span>
             </a>
-            <nav class="ml-auto flex flex-wrap justify-end gap-x-5 gap-y-1 text-sm text-emerald-900">
-                <a href="{{ route('reports.create') }}" class="hover:underline">Lapor Kerusakan</a>
-                @can('moderate-reports')
-                    <a href="{{ route('moderation.index') }}" class="hover:underline">Moderasi</a>
-                @endcan
-                @can('handle-agency-reports')
-                    <a href="{{ route('agency.index') }}" class="hover:underline">Petugas BPK/BKSDA</a>
-                @endcan
-                @guest
-                    <a href="{{ route('filament.admin.auth.login') }}" class="hover:underline">Masuk</a>
-                @endguest
-            </nav>
         </div>
+        <x-main-nav width="max-w-7xl px-4" />
     </header>
 
     <main class="mx-auto max-w-7xl px-4 py-6">

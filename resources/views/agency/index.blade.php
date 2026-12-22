@@ -1,7 +1,7 @@
 @extends('moderation.layout')
 
 @section('title', 'Dasbor Instansi')
-@section('role-label', $viewer->hasRole('admin') ? 'Admin' : 'Petugas Instansi')
+@section('role-label', $viewer->isAdmin() ? 'Admin' : 'Petugas Instansi')
 @section('search-action', route('agency.index'))
 
 @section('content')

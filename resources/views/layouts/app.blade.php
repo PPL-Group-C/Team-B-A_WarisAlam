@@ -46,53 +46,28 @@
                    class="w-full rounded-lg bg-mint py-2 pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-forest">
         </div>
 
-        <div class="flex items-center gap-5">
-            <button type="button" class="relative" aria-label="Notifikasi">
-                <i data-lucide="bell" class="h-5 w-5"></i>
-            </button>
-            <div class="flex items-center gap-2">
-                <span class="grid h-9 w-9 place-items-center rounded-full bg-forest text-sm font-semibold text-white">
-                    {{ str(auth()->user()->name ?? 'W')->substr(0, 1)->upper() }}
-                </span>
-                <span class="hidden text-xs leading-tight sm:block">
-                    <span class="block font-semibold">{{ auth()->user()->name ?? 'Relawan' }}</span>
-                    @auth
+        @auth
+            <div class="flex items-center gap-5">
+                <button type="button" class="relative" aria-label="Notifikasi">
+                    <i data-lucide="bell" class="h-5 w-5"></i>
+                </button>
+                <div class="flex items-center gap-2">
+                    <span class="grid h-9 w-9 place-items-center rounded-full bg-forest text-sm font-semibold text-white">
+                        {{ str(auth()->user()->name)->substr(0, 1)->upper() }}
+                    </span>
+                    <span class="hidden text-xs leading-tight sm:block">
+                        <span class="block font-semibold">{{ auth()->user()->name }}</span>
                         @php($pts = (int) auth()->user()->reputation_points)
                         <a href="{{ route('reputation.index') }}" class="block text-forest hover:underline">
                             {{ number_format(\App\Support\Reputation::score($pts)) }} Poin &bull; {{ \App\Support\Reputation::tier($pts) }}
                         </a>
-                    @else
-                        <span class="block text-forest">Relawan</span>
-                    @endauth
-                </span>
+                    </span>
+                </div>
             </div>
-        </div>
+        @endauth
     </div>
 
-    {{-- A null link is hidden: these pages are only for certain roles. --}}
-    <nav class="border-t border-forest/10">
-        <ul class="mx-auto flex max-w-6xl gap-8 overflow-x-auto px-6 text-sm">
-            @foreach ([
-                ['Jelajahi Peta', route('map.index'), false],
-                ['Lapor Kerusakan', route('reports.create'), request()->routeIs('reports.*')],
-                ['Detail Situs', '#', false],
-                ['Laporan Saya', '#', false],
-                ['Adopsi & Check-in', '#', false],
-                ['Moderasi', Gate::allows('moderate-reports') ? route('moderation.index') : null, false],
-                ['Petugas BPK/BKSDA', Gate::allows('handle-agency-reports') ? route('agency.index') : null, false],
-                ['Admin & Statistik', auth()->user()?->hasRole('admin') ? route('filament.admin.resources.users.index') : null, false],
-                ['Masuk', auth()->guest() ? route('filament.admin.auth.login') : null, false],
-            ] as [$label, $href, $active])
-                @continue($href === null)
-                <li>
-                    <a href="{{ $href }}"
-                       class="block whitespace-nowrap border-b-2 py-3 {{ $active ? 'border-forest font-semibold text-forest' : 'border-transparent' }}">
-                        {{ $label }}
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
+    <x-main-nav />
 </header>
 
 <main class="mx-auto max-w-6xl px-6 py-6">
