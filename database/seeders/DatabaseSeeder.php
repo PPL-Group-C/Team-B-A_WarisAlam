@@ -16,7 +16,7 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        $roles = ['warga', 'moderator', 'instansi', 'admin'];
+        $roles = ['warga', 'moderator', 'instansi', 'admin', 'superadmin'];
         foreach ($roles as $roleName) {
             Role::firstOrCreate(['name' => $roleName, 'guard_name' => 'web']);
         }
@@ -32,5 +32,10 @@ class DatabaseSeeder extends Seeder
         if (! $admin->hasRole('admin')) {
             $admin->assignRole('admin');
         }
+
+        User::firstOrCreate(
+            ['email' => 'superadmin@warisalam.test'],
+            ['name' => 'Super Admin WarisAlam', 'password' => 'password', 'is_active' => true],
+        )->assignRole('superadmin');
     }
 }

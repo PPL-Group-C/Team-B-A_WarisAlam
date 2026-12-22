@@ -33,6 +33,12 @@ class User extends Authenticatable implements FilamentUser
         return (bool) $this->is_active;
     }
 
+    /** A superadmin can do everything an admin can. */
+    public function isAdmin(): bool
+    {
+        return $this->hasRole(['superadmin', 'admin']);
+    }
+
     public function provinces(): HasMany
     {
         return $this->hasMany(UserProvince::class);

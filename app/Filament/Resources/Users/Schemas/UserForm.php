@@ -2,10 +2,12 @@
 
 namespace App\Filament\Resources\Users\Schemas;
 
+use App\Models\User;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 
 class UserForm
 {
@@ -34,7 +36,15 @@ class UserForm
 
                 Select::make('roles')
                     ->label('User Role')
-                    ->relationship(name: 'roles', titleAttribute: 'name')
+                    ->relationship(
+                        name: 'roles',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn (Builder $query, ?User $record) => $query->when(
+                            ! auth()->user()->hasRole('superadmin') && ! auth()->user()->is($record),
+                            fn (Builder $query) => $query->whereNotIn('name', ['superadmin', 'admin']),
+                        ),
+                    )
+                    ->disabled(fn (?User $record): bool => auth()->user()->is($record))
                     ->multiple()
                     ->preload()
                     ->live()
@@ -99,6 +109,7 @@ class UserForm
                 Toggle::make('is_active')
                     ->label('Active Account')
                     ->default(true)
+                    ->disabled(fn (?User $record): bool => auth()->user()->is($record))
                     ->required(),
             ]);
     }
