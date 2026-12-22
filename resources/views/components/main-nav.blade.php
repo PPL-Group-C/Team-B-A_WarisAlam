@@ -10,7 +10,7 @@
                 ['Lapor Kerusakan', route('reports.create'), request()->routeIs('reports.create')],
                 ['Laporan Warga', route('reports.index'), request()->routeIs('reports.index', 'reports.show')],
                 ['Detail Situs', route('map.index'), request()->routeIs('sites.*')], // sites are picked on the map
-                ['Laporan Saya', false, false],
+                ['Laporan Saya', route('reports.mine'), request()->routeIs('reports.mine')],
                 ['Adopsi & Check-in', false, false],
                 ['Moderasi', Gate::allows('moderate-reports') ? route('moderation.index') : null, request()->routeIs('moderation.*')],
                 ['Petugas BPK/BKSDA', Gate::allows('handle-agency-reports') ? route('agency.index') : null, request()->routeIs('agency.*')],
