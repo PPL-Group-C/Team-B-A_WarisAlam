@@ -79,21 +79,45 @@
         @endif
     </section>
 
+    {{-- ===== Form tindak lanjut instansi (PBI-27) ===== --}}
+    @include('agency.partials.status-update')
+
     {{-- ===== Riwayat status ===== --}}
     @if ($report->statusHistories->isNotEmpty())
-        <section>
+        <section x-data="{ zoom: null }">
             <h3 class="mb-2 flex items-center gap-2 font-bold"><i data-lucide="history" class="h-5 w-5 text-forest"></i> Riwayat Status</h3>
-            <ol class="space-y-2 border-l-2 border-mint-200 pl-4 text-sm">
+            <ol class="space-y-3 border-l-2 border-mint-200 pl-4 text-sm">
                 @foreach ($report->statusHistories as $history)
                     <li>
                         <span class="font-semibold">{{ $history->from_status?->label() ?? '-' }} → {{ $history->to_status->label() }}</span>
                         <span class="text-xs text-[#0f2a1d]/60">• {{ $history->changedBy?->name ?? 'Sistem' }} • {{ $history->created_at->translatedFormat('d M Y, H:i') }}</span>
                         @if ($history->note)
-                            <p class="text-xs text-[#0f2a1d]/80">{{ $history->note }}</p>
+                            <p class="mt-0.5 whitespace-pre-line text-xs text-[#0f2a1d]/80">{{ $history->note }}</p>
+                        @endif
+                        @if ($history->photos->isNotEmpty())
+                            <div class="mt-2 grid max-w-md grid-cols-2 gap-2 sm:grid-cols-3" data-testid="history-photos">
+                                @foreach ($history->photos as $j => $evidence)
+                                    @php $evidenceUrl = Storage::disk('public')->url($evidence->path); @endphp
+                                    <button type="button" @click="zoom = @js($evidenceUrl)"
+                                            class="group relative aspect-[4/3] overflow-hidden rounded-lg bg-mint"
+                                            title="{{ $evidence->original_name }}">
+                                        <img src="{{ $evidenceUrl }}" alt="Bukti #{{ $j + 1 }}" loading="lazy"
+                                             class="h-full w-full object-cover transition group-hover:scale-105">
+                                        <span class="absolute bottom-1.5 left-1.5 rounded bg-forest px-1.5 py-0.5 text-[10px] font-semibold text-white">Bukti #{{ $j + 1 }}</span>
+                                    </button>
+                                @endforeach
+                            </div>
                         @endif
                     </li>
                 @endforeach
             </ol>
+
+            <div x-cloak x-show="zoom" x-transition.opacity @click="zoom = null" @keydown.escape.window="zoom = null"
+                 class="fixed inset-0 z-50 grid place-items-center bg-black/80 p-4" role="dialog" aria-label="Bukti diperbesar"
+                 data-testid="history-photo-zoom">
+                <img :src="zoom" alt="" class="max-h-[90vh] max-w-full rounded-lg object-contain">
+                <button type="button" class="absolute right-4 top-4 rounded-full bg-white px-3 py-1 text-sm font-semibold text-forest">Tutup</button>
+            </div>
         </section>
     @endif
 </article>

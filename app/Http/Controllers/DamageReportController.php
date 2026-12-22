@@ -73,14 +73,14 @@ class DamageReportController extends Controller
         if ($request->wantsJson()) {
             return new DamageReportResource($report);
         }
-
+        // from here
         return view('reports.show', [
             'report' => $report,
             'myVote' => $request->user()
                 ? $report->verifications()->where('user_id', $request->user()->id)->first()
                 : null,
             'comments' => $report->verifications()->whereNotNull('comment')->latest()->limit(10)->get(),
-        ]);
+        ]); //Todo: Refactor
     }
 
     public function store(StoreDamageReportRequest $request)

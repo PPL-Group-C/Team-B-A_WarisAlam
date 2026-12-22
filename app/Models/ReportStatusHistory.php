@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ReportStatus;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ReportStatusHistory extends Model
 {
@@ -26,5 +27,10 @@ class ReportStatusHistory extends Model
     public function changedBy(): BelongsTo
     {
         return $this->belongsTo(User::class, 'changed_by');
+    }
+
+    public function photos(): HasMany
+    {
+        return $this->hasMany(ReportStatusPhoto::class, 'report_status_history_id');
     }
 }

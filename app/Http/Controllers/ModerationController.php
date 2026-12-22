@@ -121,6 +121,7 @@ class ModerationController extends Controller
                 'photos',
                 'moderator:id,name',
                 'statusHistories.changedBy:id,name',
+                'statusHistories.photos',
                 'duplicateOf:id,user_id,status,submitted_at',
                 'duplicates:id,user_id,duplicate_of_id,status,submitted_at,is_anonymous',
                 'duplicates.user:id,name',

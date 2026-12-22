@@ -13,4 +13,7 @@ Route::middleware('can:handle-agency-reports')
     ->name('agency.')
     ->group(function () {
         Route::get('/', [AgencyReportController::class, 'index'])->name('index');
+        Route::post('/{report}/status', [AgencyReportController::class, 'updateStatus'])
+            ->whereNumber('report')
+            ->name('status.update');
     });
