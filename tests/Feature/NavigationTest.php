@@ -3,6 +3,7 @@
 namespace Tests\Feature;
 
 use App\Models\User;
+use Database\Factories\HeritageSiteFactory;
 use Filament\Auth\Pages\Login;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -52,5 +53,81 @@ class NavigationTest extends TestCase
 
         $this->actingAs($this->userWithRole('admin'))->get('/')
             ->assertSee($moderation, false)->assertSee($agency, false)->assertSee($admin, false);
+    }
+
+    public function test_every_page_has_the_same_menu_without_dead_or_forbidden_links(): void
+    {
+        $site = HeritageSiteFactory::new()->create();
+        $pages = ['/', '/map', '/laporan', '/laporan/baru', '/poin', "/sites/{$site->id}"];
+
+        foreach (['moderator' => '/moderasi', 'instansi' => '/instansi'] as $role => $staffPage) {
+            $this->actingAs($this->userWithRole($role));
+
+            $menus = array_map(fn (string $page) => $this->menuLinks($page), [...$pages, $staffPage]);
+            $this->assertCount(1, array_unique($menus, SORT_REGULAR), "The menu differs between pages for {$role}.");
+
+            foreach ($menus[0] as $link) {
+                $this->get($link)->assertOk();
+            }
+        }
+    }
+
+    public function test_user_can_log_out_from_every_page(): void
+    {
+        $logout = 'action="'.route('logout').'"';
+
+        $this->get('/')->assertDontSee($logout, false)->assertDontSee('Relawan</span>', false); // a guest must not look logged in
+
+        $this->actingAs($this->userWithRole('admin'));
+        foreach (['/', '/map', '/laporan/baru', '/moderasi', '/instansi'] as $page) {
+            $this->get($page)->assertSee($logout, false)->assertSee('Keluar');
+        }
+
+        $this->actingAs(User::factory()->create(['is_active' => false]));
+        $this->post(route('logout'))->assertRedirect('/');
+        $this->assertGuest();
+    }
+
+    public function test_admin_returns_to_the_admin_page_opened_before_login(): void
+    {
+        $admin = $this->userWithRole('admin', ['is_active' => true]);
+        $this->get('/admin/users/create')->assertRedirect(route('filament.admin.auth.login'));
+
+        Livewire::test(Login::class)
+            ->fillForm(['email' => $admin->email, 'password' => 'password'])
+            ->call('authenticate')
+            ->assertRedirect(url('/admin/users/create'));
+    }
+
+    public function test_each_role_lands_on_its_own_page_after_login(): void
+    {
+        foreach ([
+            'superadmin' => '/admin/users',
+            'admin' => '/admin/users',
+            'moderator' => '/moderasi',
+            'instansi' => '/instansi',
+            'warga' => '/',
+        ] as $role => $page) {
+            $user = $this->userWithRole($role, ['is_active' => true]);
+
+            Livewire::test(Login::class)
+                ->fillForm(['email' => $user->email, 'password' => 'password'])
+                ->call('authenticate')
+                ->assertRedirect(url('/admin'));
+
+            $this->get('/admin')->assertRedirect(url($page));
+            $this->get($page)->assertOk();
+            $this->post(route('logout'));
+        }
+    }
+
+    /** @return list<string> */
+    private function menuLinks(string $page): array
+    {
+        $html = $this->get($page)->assertOk()->getContent();
+        $this->assertSame(1, preg_match('~<nav[^>]*aria-label="Menu utama".*?</nav>~s', $html, $nav), $page);
+        preg_match_all('~href="([^"]*)"~', $nav[0], $links);
+
+        return $links[1];
     }
 }
