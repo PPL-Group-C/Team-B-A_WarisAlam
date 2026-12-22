@@ -55,3 +55,6 @@ Route::middleware(['auth', 'can:use-citizen-features'])->group(function () {
 
 Route::view('/map', 'map.index')->name('map.index');
 Route::get('/map/sites', [MapController::class, 'sites'])->name('map.sites');
+
+// Unknown addresses go through the "web" middleware too, so the 404 page still knows who is logged in.
+Route::fallback(fn () => abort(404));

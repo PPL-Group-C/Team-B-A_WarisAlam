@@ -121,6 +121,23 @@ class NavigationTest extends TestCase
         }
     }
 
+    public function test_header_search_opens_the_map(): void
+    {
+        $this->get('/')
+            ->assertSee('<form method="GET" action="'.route('map.index').'" role="search"', false)
+            ->assertSee('name="q"', false);
+    }
+
+    public function test_unknown_page_keeps_the_menu_and_the_login(): void
+    {
+        $this->get('/halaman-salah')->assertNotFound()->assertSee('Halaman tidak ditemukan')->assertSee('Masuk');
+        $this->getJson('/halaman-salah')->assertNotFound()->assertHeader('content-type', 'application/json');
+
+        $this->actingAs($this->userWithRole('moderator'))->get('/halaman-salah')
+            ->assertNotFound()->assertSee('Keluar')->assertSee(route('moderation.index'));
+        $this->get('/laporan/999999')->assertNotFound()->assertSee('Halaman tidak ditemukan');
+    }
+
     /** @return list<string> */
     private function menuLinks(string $page): array
     {

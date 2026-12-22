@@ -43,6 +43,18 @@ class SiteFilterTest extends DuskTestCase
         });
     }
 
+    public function test_header_search_of_another_page_filters_the_map(): void
+    {
+        $this->browseDemoMap(function (Browser $browser) {
+            $browser->visit('/')->type('q', 'Borobudur')->keys('input[name="q"]', '{enter}')
+                ->waitForLocation('/map')
+                ->waitForTextIn('#filter-count', 'Menampilkan 1 dari 18 situs', 10)
+                ->assertInputValue('#filter-search', 'Borobudur')
+                ->press('Reset')
+                ->waitForTextIn('#filter-count', 'Menampilkan semua 18 situs');
+        });
+    }
+
     public function test_filter_by_type(): void
     {
         $this->browseDemoMap(function (Browser $browser) {
