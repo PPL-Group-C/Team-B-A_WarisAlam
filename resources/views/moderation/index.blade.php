@@ -24,6 +24,10 @@
                     <span class="h-2 w-2 rounded-full bg-emerald-300"></span>
                     Deteksi Duplikat Otomatis Aktif (Radius {{ config('moderation.duplicate_radius_m') }} m)
                 </span>
+                <a href="{{ route('moderation.confirmations') }}" data-testid="confirmation-report-link"
+                   class="inline-flex items-center gap-2 rounded-lg bg-mint-100 px-4 py-2 text-sm font-medium text-ink hover:bg-mint-200">
+                    <i data-lucide="users" class="h-4 w-4"></i> Laporan Konfirmasi
+                </a>
                 <a href="{{ request()->fullUrl() }}"
                    class="inline-flex items-center gap-2 rounded-lg bg-mint-100 px-4 py-2 text-sm font-medium text-ink hover:bg-mint-200">
                     <i data-lucide="refresh-cw" class="h-4 w-4"></i> Muat Ulang Antrean
