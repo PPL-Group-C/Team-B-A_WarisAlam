@@ -6,7 +6,8 @@
         <ul class="flex min-w-0 flex-1 flex-wrap gap-x-6">
             @foreach ([
                 ['Jelajahi Peta', route('map.index'), request()->routeIs('map.*')],
-                ['Lapor Kerusakan', route('reports.create'), request()->routeIs('reports.*')],
+                ['Lapor Kerusakan', route('reports.create'), request()->routeIs('reports.create')],
+                ['Laporan Warga', route('reports.index'), request()->routeIs('reports.index', 'reports.show')],
                 ['Detail Situs', route('map.index'), request()->routeIs('sites.*')], // sites are picked on the map
                 ['Laporan Saya', false, false],
                 ['Adopsi & Check-in', false, false],

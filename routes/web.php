@@ -39,7 +39,9 @@ Route::middleware('auth')->group(function () {
 
         return redirect('/');
     })->name('logout');
+});
 
+Route::middleware(['auth', 'can:use-citizen-features'])->group(function () {
     Route::get('/laporan/baru', [DamageReportController::class, 'create'])->name('reports.create');
     Route::post('/laporan', [DamageReportController::class, 'store'])->name('reports.store');
 

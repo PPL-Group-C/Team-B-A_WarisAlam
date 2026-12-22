@@ -9,7 +9,7 @@
     [$statusLabel, $statusClass] = [
         'verified' => ['Terverifikasi warga', 'bg-forest text-white'],
         'disputed' => ['Diperdebatkan', 'bg-amber-100 text-amber-900'],
-        'unverified' => ['Belum diverifikasi', 'bg-mint text-forest'],
+        'unverified' => ['Belum cukup suara warga', 'bg-mint text-forest'],
     ][$report->verificationStatus()];
 @endphp
 
@@ -31,7 +31,10 @@
                 <h1 class="text-xl font-bold text-forest">{{ $report->site->name }}</h1>
                 <p class="mt-1 text-sm">{{ $report->category?->label() }} &bull; Keparahan {{ $report->severity }}/5</p>
             </div>
-            <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $statusClass }}">{{ $statusLabel }}</span>
+            <span class="flex flex-wrap gap-1 text-xs font-semibold">
+                <span class="rounded-full bg-white px-3 py-1 text-forest">{{ $report->statusEnum()?->label() ?? 'Draf' }}</span>
+                <span class="rounded-full px-3 py-1 {{ $statusClass }}">{{ $statusLabel }}</span>
+            </span>
         </div>
         <p class="mt-3 whitespace-pre-line text-sm">{{ $report->description }}</p>
         <p class="mt-3 text-xs">
@@ -60,9 +63,11 @@
         </p>
 
         @if (! $me)
-            <p class="mt-4 text-sm">Masuk untuk memverifikasi laporan ini.</p>
+            <p class="mt-4 text-sm"><a href="{{ route('filament.admin.auth.login') }}" class="font-semibold text-forest underline">Masuk</a> untuk memverifikasi laporan ini.</p>
         @elseif ($isOwner)
             <p class="mt-4 text-sm">Ini laporan Anda. Warga lain yang akan memverifikasinya.</p>
+        @elseif (! $isOpen)
+            <p class="mt-4 text-sm">Laporan ini tidak bisa diverifikasi warga karena tidak lolos moderasi.</p>
         @else
             <form method="POST" action="{{ route('reports.verify', $report) }}" class="mt-4 space-y-3">
                 @csrf

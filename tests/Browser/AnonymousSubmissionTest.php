@@ -35,7 +35,8 @@ class AnonymousSubmissionTest extends DuskTestCase
             $report = DamageReport::firstOrFail();
             $this->assertTrue($report->is_anonymous);
 
-            // A guest opens the public page.
+            // A guest opens the public page after a moderator accepted the report.
+            $report->update(['status' => 'verified']);
             $browser->logout()->visit("/laporan/{$report->id}")
                 ->assertSee('Pelapor Anonim')
                 ->assertDontSee('Budi Santoso')
@@ -68,7 +69,7 @@ class AnonymousSubmissionTest extends DuskTestCase
 
     public function test_a_normal_report_shows_the_reporter_name(): void
     {
-        $report = $this->createReport($this->reporter('Budi Santoso'), anonymous: false);
+        $report = $this->createReport($this->reporter('Budi Santoso'), anonymous: false, status: 'verified');
 
         $this->browse(function (Browser $browser) use ($report) {
             $browser->visit("/laporan/{$report->id}")

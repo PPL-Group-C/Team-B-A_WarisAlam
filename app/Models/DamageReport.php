@@ -39,7 +39,32 @@ class DamageReport extends Model
         $canSee = ! $this->is_anonymous
             || ($viewer && Gate::forUser($viewer)->allows('view-reporter-identity', $this));
 
-        return $canSee ? $this->user->name : 'Pelapor Anonim';
+        if (! $canSee) {
+            return 'Pelapor Anonim';
+        }
+
+        // The marker tells staff that this name must not be passed on.
+        return $this->user->name.($this->is_anonymous ? ' (Anonim)' : '');
+    }
+
+    /**
+     * Reports the community may read and vote on: accepted ones for everyone, waiting ones only after login,
+     * because the moderation queue uses those votes (PBI-30).
+     */
+    public function scopeOpenTo(Builder $query, ?User $viewer): void
+    {
+        $statuses = ReportStatus::values(ReportStatus::accepted());
+
+        if ($viewer) {
+            $statuses[] = ReportStatus::Pending->value;
+        }
+
+        $query->whereIn($query->qualifyColumn('status'), $statuses)->notDuplicate();
+    }
+
+    public function isOpenTo(?User $viewer): bool
+    {
+        return self::query()->openTo($viewer)->whereKey($this->id)->exists();
     }
 
     // ---- F08 Moderasi (Akmal) -------------------------------------------

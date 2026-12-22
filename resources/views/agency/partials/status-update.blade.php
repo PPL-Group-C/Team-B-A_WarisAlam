@@ -123,7 +123,7 @@
                         Ubah status laporan {{ $code }}?
                     </h4>
                     <p class="mt-2 text-sm">
-                        Status akan berubah menjadi <strong>{{ $targetStatus->label() }}</strong>@if ($isResolving) dan tidak dapat diubah lagi@endif.
+                        Status akan berubah menjadi <strong>{{ $targetStatus->label() }}</strong>{{ $isResolving ? ' dan tidak dapat diubah lagi' : '' }}.
                     </p>
                     <div class="mt-5 flex justify-end gap-2">
                         <button type="button" @click="confirmOpen = false" class="rounded-lg px-4 py-2 text-sm hover:bg-mint">Batal</button>

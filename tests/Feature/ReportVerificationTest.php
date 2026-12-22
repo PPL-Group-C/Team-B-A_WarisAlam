@@ -12,7 +12,7 @@ class ReportVerificationTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function report(?User $owner = null, string $status = 'submitted'): DamageReport
+    private function report(?User $owner = null, string $status = 'pending'): DamageReport
     {
         $site = HeritageSite::firstOrCreate(
             ['registration_id' => 'CB-TEST-003'],
@@ -120,7 +120,7 @@ class ReportVerificationTest extends TestCase
         $report->update(['is_anonymous' => true]);
         $report->verifications()->create(['user_id' => User::factory()->create()->id, 'verdict' => 'confirm']);
 
-        $this->getJson(route('reports.show', $report))
+        $this->actingAs(User::factory()->create())->getJson(route('reports.show', $report))
             ->assertOk()
             ->assertJsonPath('data.reporter', 'Pelapor Anonim')
             ->assertJsonPath('data.verification.confirms', 1)

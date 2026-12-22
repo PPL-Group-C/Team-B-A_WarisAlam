@@ -35,9 +35,22 @@ class AppServiceProvider extends ServiceProvider
         });
 
         Gate::define('view-reporter-identity', function (User $user, DamageReport $report) {
-            return $user->id === $report->user_id                               // the reporter themself
-                || in_array(data_get($user, 'role'), ['officer', 'admin'], true); // BPK/BKSDA staff
+            if ($user->id === $report->user_id) {
+                return true;
+            }
+
+            if ($user->is_active === false) {
+                return false;
+            }
+
+            // BPK/BKSDA officers: only reports forwarded to their own provinces, like their dashboard.
+            return $user->isAdmin() || ($user->hasRole('instansi')
+                && in_array($report->status, ['forwarded', 'in_progress', 'resolved'], true)
+                && $user->provinces()->where('province', $report->forwarded_province)->exists());
         });
+
+        // Reporting, voting and points: a deactivated account may still have an open session.
+        Gate::define('use-citizen-features', fn (User $user): bool => $user->is_active !== false);
 
         // Moderasi laporan: hanya akun aktif dengan role moderator atau admin (bukan daftar email).
         Gate::define('moderate-reports', fn (User $user): bool => $user->is_active !== false
