@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Users\Schemas;
 
 use App\Models\User;
+use App\Support\Provinces;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Select;
@@ -53,46 +54,7 @@ class UserForm
                 Select::make('assigned_provinces')
                     ->label('Assigned Provinces')
                     ->multiple()
-                    ->options([
-                        'Aceh' => 'Aceh',
-                        'Sumatera Utara' => 'Sumatera Utara',
-                        'Sumatera Barat' => 'Sumatera Barat',
-                        'Riau' => 'Riau',
-                        'Jambi' => 'Jambi',
-                        'Sumatera Selatan' => 'Sumatera Selatan',
-                        'Bengkulu' => 'Bengkulu',
-                        'Lampung' => 'Lampung',
-                        'Kepulauan Bangka Belitung' => 'Kepulauan Bangka Belitung',
-                        'Kepulauan Riau' => 'Kepulauan Riau',
-                        'DKI Jakarta' => 'DKI Jakarta',
-                        'Jawa Barat' => 'Jawa Barat',
-                        'Jawa Tengah' => 'Jawa Tengah',
-                        'DI Yogyakarta' => 'DI Yogyakarta',
-                        'Jawa Timur' => 'Jawa Timur',
-                        'Banten' => 'Banten',
-                        'Bali' => 'Bali',
-                        'Nusa Tenggara Barat' => 'Nusa Tenggara Barat',
-                        'Nusa Tenggara Timur' => 'Nusa Tenggara Timur',
-                        'Kalimantan Barat' => 'Kalimantan Barat',
-                        'Kalimantan Tengah' => 'Kalimantan Tengah',
-                        'Kalimantan Selatan' => 'Kalimantan Selatan',
-                        'Kalimantan Timur' => 'Kalimantan Timur',
-                        'Kalimantan Utara' => 'Kalimantan Utara',
-                        'Sulawesi Utara' => 'Sulawesi Utara',
-                        'Sulawesi Tengah' => 'Sulawesi Tengah',
-                        'Sulawesi Selatan' => 'Sulawesi Selatan',
-                        'Sulawesi Tenggara' => 'Sulawesi Tenggara',
-                        'Gorontalo' => 'Gorontalo',
-                        'Sulawesi Barat' => 'Sulawesi Barat',
-                        'Maluku' => 'Maluku',
-                        'Maluku Utara' => 'Maluku Utara',
-                        'Papua' => 'Papua',
-                        'Papua Barat' => 'Papua Barat',
-                        'Papua Selatan' => 'Papua Selatan',
-                        'Papua Tengah' => 'Papua Tengah',
-                        'Papua Pegunungan' => 'Papua Pegunungan',
-                        'Papua Barat Daya' => 'Papua Barat Daya',
-                    ])
+                    ->options(Provinces::options())
                     ->searchable()
                     ->visible(function ($get): bool {
                         $roles = (array) ($get('roles') ?? []);

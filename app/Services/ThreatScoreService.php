@@ -6,8 +6,10 @@ use App\Enums\ReportStatus;
 use App\Enums\SiteStatus;
 use App\Models\DamageReport;
 use App\Models\HeritageSite;
+use App\Notifications\AdoptedSiteAtRisk;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Notification;
 
 /**
  * PBI-31 (FR-23): threat score of a site from its verified, non-duplicate reports.
@@ -15,6 +17,7 @@ use Illuminate\Support\Facades\DB;
  * score = Σ (severity × verification weight × 0.5^(age in days / 30))
  *
  * PBI-32 (FR-24): the site status follows the new score.
+ * PBI-36: adopters hear about it when that status gets worse.
  */
 class ThreatScoreService
 {
@@ -39,12 +42,19 @@ class ThreatScoreService
                     foreach ($sites as $site) {
                         $score = round($site->reports->sum(fn (DamageReport $report) => $this->reportScore($report, $now)), 2);
 
+                        $previousScore = (float) $site->threat_score;
+
                         $site->update([
                             'threat_score' => $score,
                             'status' => SiteStatus::fromScore($score)->value,
                             'score_updated_at' => $now,
                         ]);
                         $total++;
+
+                        // A lower score can also change the status, but that is good news.
+                        if ($site->wasChanged('status') && $score > $previousScore) {
+                            Notification::send($site->adopters()->where('is_active', true)->get(), new AdoptedSiteAtRisk($site));
+                        }
                     }
                 });
 
