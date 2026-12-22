@@ -48,9 +48,7 @@
 
         @auth
             <div class="flex items-center gap-5">
-                <button type="button" class="relative" aria-label="Notifikasi">
-                    <i data-lucide="bell" class="h-5 w-5"></i>
-                </button>
+                <x-notification-bell />
                 <div class="flex items-center gap-2">
                     <span class="grid h-9 w-9 place-items-center rounded-full bg-forest text-sm font-semibold text-white">
                         {{ str(auth()->user()->name)->substr(0, 1)->upper() }}

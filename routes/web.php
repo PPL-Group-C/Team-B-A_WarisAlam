@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\DamageReportController;
 use App\Http\Controllers\MapController;
+use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\ReportVerificationController;
 use App\Http\Controllers\ReputationController;
 use Illuminate\Http\Request;
@@ -52,6 +53,7 @@ Route::middleware(['auth', 'can:use-citizen-features'])->group(function () {
         ->whereNumber('report')->name('reports.unverify');
 
     Route::get('/poin', [ReputationController::class, 'index'])->name('reputation.index');
+    Route::get('/notifikasi', [NotificationController::class, 'index'])->name('notifications.index');
 });
 
 Route::view('/map', 'map.index')->name('map.index');

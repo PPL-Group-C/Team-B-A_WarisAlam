@@ -62,10 +62,7 @@
 
         @auth
             <div class="flex items-center gap-3">
-                {{-- Notifikasi: tampilan saja, isinya dari fitur notifikasi (Fasya). --}}
-                <span class="relative grid h-9 w-9 place-items-center rounded-full text-forest hover:bg-mint" title="Notifikasi">
-                    <i data-lucide="bell" class="h-5 w-5"></i>
-                </span>
+                <x-notification-bell />
                 <div class="flex items-center gap-2">
                     <span class="grid h-9 w-9 place-items-center rounded-full bg-forest text-sm font-semibold text-white">
                         {{ str(auth()->user()->name)->substr(0, 1)->upper() }}
