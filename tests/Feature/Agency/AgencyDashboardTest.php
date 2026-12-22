@@ -9,7 +9,9 @@ use App\Models\User;
 use Database\Factories\DamageReportFactory;
 use Database\Factories\HeritageSiteFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Tests\Concerns\CreatesRoleUsers;
 use Tests\TestCase;
 
@@ -192,13 +194,28 @@ class AgencyDashboardTest extends TestCase
             ->assertSee('Status: Diteruskan');
     }
 
-    public function test_anonymous_reporter_name_stays_hidden(): void
+    public function test_officer_sees_an_anonymous_reporter_with_a_marker(): void
     {
         $report = $this->forwarded('Jawa Tengah', ['is_anonymous' => true]);
 
         $this->actingAs($this->officer)->get('/instansi?report='.$report->id)
-            ->assertSee('Pelapor Anonim')
-            ->assertDontSee($report->user->name);
+            ->assertSee($report->user->name.' (Anonim)');
+    }
+
+    public function test_officer_can_finish_a_report_from_the_status_form(): void
+    {
+        Storage::fake('public');
+        $report = $this->forwarded('Jawa Tengah');
+        $this->actingAs($this->officer)->get('/instansi?report='.$report->id)->assertOk()->assertSee('Tandai Dalam Penanganan');
+
+        $this->post(route('agency.status.update', $report), ['status' => 'in_progress', 'note' => 'Tim lapangan sudah dijadwalkan.']);
+        $this->get('/instansi?report='.$report->id)->assertOk()->assertSee('Tandai Selesai')->assertSee('dan tidak dapat diubah lagi.');
+
+        $this->post(route('agency.status.update', $report), [
+            'status' => 'resolved', 'note' => 'Pembersihan coretan sudah selesai.', 'evidence_photos' => [UploadedFile::fake()->image('bukti.jpg')],
+        ]);
+        $this->get('/instansi?status=all&report='.$report->id)->assertOk()->assertSee('Penanganan laporan ini telah selesai');
+        $this->assertSame('resolved', $report->fresh()->status);
     }
 
     public function test_stats_count_only_the_officers_region(): void

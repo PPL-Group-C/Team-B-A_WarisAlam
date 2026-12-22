@@ -7,7 +7,7 @@
     $badges = [
         'verified' => ['Terverifikasi warga', 'bg-forest text-white'],
         'disputed' => ['Diperdebatkan', 'bg-amber-100 text-amber-900'],
-        'unverified' => ['Belum diverifikasi', 'bg-mint text-forest'],
+        'unverified' => ['Belum cukup suara warga', 'bg-mint text-forest'],
     ];
 @endphp
 
@@ -21,9 +21,12 @@
         @forelse ($reports as $r)
             @php [$label, $class] = $badges[$r->verificationStatus()]; @endphp
             <article class="rounded-2xl bg-mint p-5">
-                <div class="flex items-start justify-between gap-3">
+                <div class="flex flex-wrap items-start justify-between gap-3">
                     <h2 class="font-semibold text-forest">{{ $r->site->name }}</h2>
-                    <span class="shrink-0 rounded-full px-3 py-1 text-xs font-semibold {{ $class }}">{{ $label }}</span>
+                    <span class="flex flex-wrap gap-1 text-xs font-semibold">
+                        <span class="rounded-full bg-white px-3 py-1 text-forest">{{ $r->statusEnum()?->label() ?? 'Draf' }}</span>
+                        <span class="rounded-full px-3 py-1 {{ $class }}">{{ $label }}</span>
+                    </span>
                 </div>
                 <p class="mt-1 text-sm">{{ $r->category?->label() }} &bull; Keparahan {{ $r->severity }}/5</p>
                 <p class="mt-1 line-clamp-2 text-xs">{{ $r->description }}</p>

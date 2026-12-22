@@ -48,12 +48,12 @@ class DamageReportController extends Controller
         ]);
     }
 
-    /** Community feed: every submitted report, newest first. */
-    public function index()
+    /** Community feed, newest first. */
+    public function index(Request $request)
     {
         $reports = DamageReport::withVerificationCounts()
             ->with('site', 'user')
-            ->where('status', '!=', 'draft')
+            ->openTo($request->user())
             ->latest('submitted_at')
             ->paginate(12);
 
@@ -63,8 +63,13 @@ class DamageReportController extends Controller
     /** One report with its verification panel (HTML), or JSON when the client asks for it. */
     public function show(Request $request, DamageReport $report)
     {
-        // Drafts stay private to their owner.
-        abort_unless($report->status !== 'draft' || $request->user()?->id === $report->user_id, 404);
+        $user = $request->user();
+        $isOpen = $report->isOpenTo($user);
+
+        // The owner always sees their own report; moderators see everything except drafts.
+        abort_unless($isOpen
+            || $user?->id === $report->user_id
+            || ($report->status !== 'draft' && $user?->can('moderate-reports')), 404);
 
         $report = DamageReport::withVerificationCounts()
             ->with('site', 'photos', 'user')
@@ -76,6 +81,7 @@ class DamageReportController extends Controller
         // from here
         return view('reports.show', [
             'report' => $report,
+            'isOpen' => $isOpen,
             'myVote' => $request->user()
                 ? $report->verifications()->where('user_id', $request->user()->id)->first()
                 : null,
