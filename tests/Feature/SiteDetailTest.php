@@ -30,7 +30,7 @@ class SiteDetailTest extends TestCase
             'city' => 'Kabupaten Magelang',
             'description' => 'Candi untuk pengujian halaman detail.',
             'history' => "Dibangun pada abad ke-9.\n\nDipugar pada 1980.",
-            'facts' => json_encode([['label' => 'Tinggi', 'value' => '35 meter']]),
+            'facts' => [['label' => 'Tinggi', 'value' => '35 meter']],
             'status' => 'safe',
             'threat_score' => 1.5,
             ...$attributes,
