@@ -6,15 +6,16 @@ use App\Enums\ConfirmationType;
 use App\Models\DamageReport;
 use App\Models\User;
 use Database\Factories\DamageReportFactory;
-use Database\Factories\ReportConfirmationFactory;
+use Database\Factories\ReportVerificationFactory;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CreatesRoleUsers;
 use Tests\TestCase;
 
 class ConfirmationCountTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, CreatesRoleUsers;
 
     private User $moderator;
 
@@ -22,14 +23,13 @@ class ConfirmationCountTest extends TestCase
     {
         parent::setUp();
 
-        config(['moderation.moderator_emails' => ['mod@warisalam.test']]);
-        $this->moderator = User::factory()->create(['email' => 'mod@warisalam.test']);
+        $this->moderator = $this->userWithRole('moderator');
     }
 
     private function vote(DamageReport $report, int $confirms, int $disputes = 0): void
     {
-        ReportConfirmationFactory::new()->count($confirms)->create(['report_id' => $report->id]);
-        ReportConfirmationFactory::new()->dispute()->count($disputes)->create(['report_id' => $report->id]);
+        ReportVerificationFactory::new()->count($confirms)->create(['damage_report_id' => $report->id]);
+        ReportVerificationFactory::new()->dispute()->count($disputes)->create(['damage_report_id' => $report->id]);
     }
 
     // ---- Data -------------------------------------------------------------
@@ -44,17 +44,17 @@ class ConfirmationCountTest extends TestCase
 
         $this->assertSame(3, (int) $loaded->confirm_count);
         $this->assertSame(2, (int) $loaded->dispute_count);
-        $this->assertSame(ConfirmationType::Dispute, $report->confirmations()->where('type', 'dispute')->first()->type);
+        $this->assertSame(ConfirmationType::Dispute->value, $report->verifications()->where('verdict', 'dispute')->first()->verdict);
     }
 
     public function test_one_vote_per_user_per_report(): void
     {
         $report = DamageReportFactory::new()->create();
         $user = User::factory()->create();
-        ReportConfirmationFactory::new()->create(['report_id' => $report->id, 'user_id' => $user->id]);
+        ReportVerificationFactory::new()->create(['damage_report_id' => $report->id, 'user_id' => $user->id]);
 
         $this->expectException(QueryException::class);
-        ReportConfirmationFactory::new()->dispute()->create(['report_id' => $report->id, 'user_id' => $user->id]);
+        ReportVerificationFactory::new()->dispute()->create(['damage_report_id' => $report->id, 'user_id' => $user->id]);
     }
 
     public function test_confirmations_are_deleted_with_report(): void
@@ -64,7 +64,7 @@ class ConfirmationCountTest extends TestCase
 
         $report->delete();
 
-        $this->assertDatabaseCount('report_confirmations', 0);
+        $this->assertDatabaseCount('report_verifications', 0);
     }
 
     // ---- Tampilan ---------------------------------------------------------
@@ -122,8 +122,8 @@ class ConfirmationCountTest extends TestCase
 
         $this->assertSame([$many->id, $few->id, $tieDisputed->id, $none->id], $ids);
 
-        $default = $this->get('/moderasi')->viewData('queue')->pluck('id')->all();
-        $this->assertSame([$none->id, $tieDisputed->id, $few->id, $many->id], $default, 'Default tetap FIFO.');
+        $oldest = $this->get('/moderasi?sort=oldest')->viewData('queue')->pluck('id')->all();
+        $this->assertSame([$none->id, $tieDisputed->id, $few->id, $many->id], $oldest, 'Urutan terlama tetap FIFO.');
     }
 
     public function test_sort_option_is_listed(): void
@@ -145,6 +145,7 @@ class ConfirmationCountTest extends TestCase
         };
 
         $this->vote(DamageReportFactory::new()->create(), 1);
+        $this->actingAs($this->moderator)->get('/moderasi'); // pemanasan: cache role & permission dimuat sekali
         $before = $count();
 
         foreach (range(1, 6) as $i) {

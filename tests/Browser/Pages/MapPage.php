@@ -95,7 +95,9 @@ class MapPage extends Page
             $zoom,
         ));
 
-        $browser->waitFor(self::markerSelector($name));
+        // The marker slides out of its cluster for about 0.3 s; a click in that time misses it.
+        $browser->waitFor(self::markerSelector($name))
+            ->waitUntilMissing('.leaflet-cluster-anim');
     }
 
     public static function markerSelector(string $name): string
@@ -127,6 +129,40 @@ class MapPage extends Page
             })();',
             json_encode($body === null ? '' : json_encode($body)),
             $status,
+        );
+
+        $result = (new ChromeDevToolsDriver($browser->driver))
+            ->execute('Page.addScriptToEvaluateOnNewDocument', ['source' => $source]);
+
+        return $result['identifier'];
+    }
+
+    /**
+     * Replace the map tiles before the page loads, so no network is needed.
+     * Returns an id for removeSitesResponse().
+     *
+     * @param  string  $fails  JavaScript condition on n, the number of the tile (from 1)
+     */
+    public static function fakeTiles(Browser $browser, string $fails): string
+    {
+        $source = sprintf(
+            '(() => {
+                const src = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+                let n = 0;
+                Object.defineProperty(HTMLImageElement.prototype, "src", {
+                    ...src,
+                    set(url) {
+                        if (String(url).includes("tile.openstreetmap.org")) {
+                            n += 1;
+                            url = (%s)
+                                ? "data:image/png;base64,broken"
+                                : "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
+                        }
+                        src.set.call(this, url);
+                    },
+                });
+            })();',
+            $fails,
         );
 
         $result = (new ChromeDevToolsDriver($browser->driver))

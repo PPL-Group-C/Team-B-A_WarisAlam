@@ -63,10 +63,10 @@ class DuplicateReportService
 
         match (true) {
             $report->is($parent) => throw new InvalidDuplicateException('Laporan tidak dapat ditandai sebagai duplikat dari dirinya sendiri.'),
-            $report->status !== ReportStatus::Pending->value => throw new InvalidDuplicateException('Hanya laporan berstatus "Menunggu Kurasi" yang dapat ditandai duplikat.'),
+            $report->status !== ReportStatus::Pending->value => throw new InvalidDuplicateException('Hanya laporan berstatus "Menunggu Verifikasi" yang dapat ditandai sebagai duplikat.'),
             (int) $report->heritage_site_id !== (int) $parent->heritage_site_id => throw new InvalidDuplicateException('Laporan induk harus berada di situs yang sama.'),
-            $parent->isDuplicate() => throw new InvalidDuplicateException("Laporan {$code($parent->id)} sendiri adalah duplikat dari {$code($parent->duplicate_of_id)}. Pilih laporan aslinya."),
-            $report->duplicates()->exists() => throw new InvalidDuplicateException("Laporan {$code($report->id)} sudah menjadi induk duplikat lain, sehingga tidak dapat ditandai duplikat."),
+            $parent->isDuplicate() => throw new InvalidDuplicateException("Laporan {$code($parent->id)} merupakan duplikat dari {$code($parent->duplicate_of_id)}. Pilih laporan aslinya."),
+            $report->duplicates()->exists() => throw new InvalidDuplicateException("Laporan {$code($report->id)} sudah menjadi laporan induk bagi duplikat lain sehingga tidak dapat ditandai sebagai duplikat."),
             default => null,
         };
     }

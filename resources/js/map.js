@@ -65,7 +65,13 @@ function clusterIcon(cluster) {
         .reduce((a, b) => (b.rank > a.rank ? b : a), STATUS_STYLES.safe);
 
     const count = cluster.getChildCount();
-    const size = count < 10 ? 36 : count < 50 ? 44 : 52;
+
+    let size = 52;
+    if (count < 10) {
+        size = 36;
+    } else if (count < 50) {
+        size = 44;
+    }
 
     return L.divIcon({
         className: 'site-cluster',
@@ -200,6 +206,8 @@ async function initMap() {
     const loadingBox = document.getElementById('map-loading');
 
     let map;
+    let tileLoaded = false;
+    let sitesFailed = false;
 
     try {
         map = L.map(container, {
@@ -221,7 +229,18 @@ async function initMap() {
             attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
         });
 
-        tiles.on('tileerror', () => show(errorBox));
+        // One failed tile is normal on a slow connection; only warn when none could load.
+        tiles.on('load', () => {
+            if (!tileLoaded) {
+                show(errorBox);
+            }
+        });
+        tiles.on('tileload', () => {
+            tileLoaded = true;
+            if (!sitesFailed) {
+                hide(errorBox);
+            }
+        });
         tiles.addTo(map);
 
         window.warisAlamMap = map;
@@ -268,6 +287,7 @@ async function initMap() {
         });
     } catch (error) {
         console.error(error);
+        sitesFailed = true;
         show(errorBox, 'Data situs gagal dimuat. Coba muat ulang halaman.');
     } finally {
         hide(loadingBox);

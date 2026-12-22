@@ -69,19 +69,21 @@
         </div>
     </div>
 
-    {{-- Gate the last three links by role (@can / middleware) once roles exist. --}}
+    {{-- A null link is hidden: these pages are only for certain roles. --}}
     <nav class="border-t border-forest/10">
         <ul class="mx-auto flex max-w-6xl gap-8 overflow-x-auto px-6 text-sm">
             @foreach ([
-                ['Jelajahi Peta', '#', false],
+                ['Jelajahi Peta', route('map.index'), false],
                 ['Lapor Kerusakan', route('reports.create'), request()->routeIs('reports.*')],
                 ['Detail Situs', '#', false],
                 ['Laporan Saya', '#', false],
                 ['Adopsi & Check-in', '#', false],
-                ['Moderasi', '#', false],
-                ['Petugas BPK/BKSDA', '#', false],
-                ['Admin & Statistik', '#', false],
+                ['Moderasi', Gate::allows('moderate-reports') ? route('moderation.index') : null, false],
+                ['Petugas BPK/BKSDA', Gate::allows('handle-agency-reports') ? route('agency.index') : null, false],
+                ['Admin & Statistik', auth()->user()?->hasRole('admin') ? route('filament.admin.resources.users.index') : null, false],
+                ['Masuk', auth()->guest() ? route('filament.admin.auth.login') : null, false],
             ] as [$label, $href, $active])
+                @continue($href === null)
                 <li>
                     <a href="{{ $href }}"
                        class="block whitespace-nowrap border-b-2 py-3 {{ $active ? 'border-forest font-semibold text-forest' : 'border-transparent' }}">

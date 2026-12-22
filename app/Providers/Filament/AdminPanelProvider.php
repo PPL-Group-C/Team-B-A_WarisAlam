@@ -29,6 +29,7 @@ class AdminPanelProvider extends PanelProvider
             ->brandName('WarisAlam')
             ->path('admin')
             ->login()
+            ->darkMode(false)
             ->colors([
                 'primary' => Color::Green,
                 'success' => Color::Emerald,

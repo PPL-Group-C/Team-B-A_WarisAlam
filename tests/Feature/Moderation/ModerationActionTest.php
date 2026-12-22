@@ -11,11 +11,12 @@ use Database\Factories\DamageReportFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Event;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\Concerns\CreatesRoleUsers;
 use Tests\TestCase;
 
 class ModerationActionTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, CreatesRoleUsers;
 
     private User $moderator;
 
@@ -23,8 +24,7 @@ class ModerationActionTest extends TestCase
     {
         parent::setUp();
 
-        config(['moderation.moderator_emails' => ['mod@warisalam.test']]);
-        $this->moderator = User::factory()->create(['email' => 'mod@warisalam.test']);
+        $this->moderator = $this->userWithRole('moderator');
     }
 
     private function pending(array $attributes = []): DamageReport
@@ -82,7 +82,7 @@ class ModerationActionTest extends TestCase
         $report->refresh();
         $this->assertSame(5, (int) $report->severity);
         $this->assertSame(3, (int) $report->severity_original);
-        $this->assertStringContainsString('L3 → L5', $report->statusHistories()->first()->note);
+        $this->assertStringContainsString('Tingkat kerusakan diubah dari Level 3 menjadi Level 5', $report->statusHistories()->first()->note);
     }
 
     public function test_severity_original_is_not_overwritten_by_later_adjustment(): void
@@ -278,7 +278,7 @@ class ModerationActionTest extends TestCase
 
         $page = $this->get(route('moderation.index', ['report' => $verified->id]))->assertOk();
         $page->assertDontSee('data-action="resolve"', false)
-            ->assertSee('Setujui/Tolak hanya tersedia');
+            ->assertSee('Tombol Setujui dan Tolak hanya tersedia');
     }
 
     public function test_rejected_report_detail_shows_reason(): void
@@ -303,7 +303,7 @@ class ModerationActionTest extends TestCase
         }
 
         $log = $this->actingAs($this->moderator)->get('/moderasi')->assertOk()
-            ->assertSee('Log Tindakan Kurasi Terkini')
+            ->assertSee('Riwayat Tindakan Moderasi Terbaru')
             ->viewData('recentActions');
 
         $this->assertCount(10, $log);
