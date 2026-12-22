@@ -20,9 +20,8 @@
                 <li>
                     <p class="text-sm font-semibold">{{ $history->to_status->label() }}</p>
                     <p class="text-xs">{{ $history->created_at->locale('id')->translatedFormat('j F Y, H:i') }} WIB</p>
-                    {{-- The note on "Terverifikasi" is written for the agency, so it stays hidden here. --}}
-                    @if (filled($history->note) && in_array($history->to_status, [ReportStatus::InProgress, ReportStatus::Resolved], true))
-                        <p class="mt-1 whitespace-pre-line rounded-lg bg-mint px-3 py-2 text-sm">{{ $history->note }}</p>
+                    @if (filled($history->publicNote()))
+                        <p class="mt-1 whitespace-pre-line rounded-lg bg-mint px-3 py-2 text-sm">{{ $history->publicNote() }}</p>
                     @endif
                 </li>
             @endforeach

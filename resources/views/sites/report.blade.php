@@ -89,8 +89,8 @@
                         <span class="absolute -left-[27px] top-0.5 h-3 w-3 rounded-full bg-forest ring-4 ring-white"></span>
                         <p class="text-sm font-semibold">{{ $history->to_status?->label() ?? $history->getRawOriginal('to_status') }}</p>
                         <p class="text-xs">{{ $history->created_at?->locale('id')->translatedFormat('j F Y, H:i') }}</p>
-                        @if (filled($history->note))
-                            <p class="mt-1 rounded-lg bg-mint px-3 py-2 text-xs leading-relaxed">{{ $history->note }}</p>
+                        @if (filled($history->publicNote()))
+                            <p class="mt-1 rounded-lg bg-mint px-3 py-2 text-xs leading-relaxed">{{ $history->publicNote() }}</p>
                         @endif
                     </li>
                 @endforeach

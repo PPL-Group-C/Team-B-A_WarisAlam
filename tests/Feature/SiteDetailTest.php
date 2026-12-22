@@ -205,10 +205,11 @@ class SiteDetailTest extends TestCase
             ->assertSee('Kasus '.ReportPresenter::code($report->id))
             ->assertSeeInOrder([
                 'Laporan dikirim warga',
-                'Terverifikasi', 'Foto dan lokasi sesuai.',
+                'Terverifikasi',
                 'Diteruskan', 'Diteruskan ke BPK Wilayah X.',
                 'Dalam Penanganan', 'Tim BPK menjadwalkan pembersihan.',
             ])
+            ->assertDontSee('Foto dan lokasi sesuai.') // the approval note is for the agency only
             ->assertSee('Pelapor Anonim')
             ->assertDontSee('Pelapor Rahasia');
     }
