@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Auth\EditProfile;
 use App\Filament\Pages\Auth\Register;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -31,6 +32,10 @@ class AdminPanelProvider extends PanelProvider
             ->homeUrl('/') // the logo leads back to the public site
             ->login()
             ->registration(Register::class)
+            ->passwordReset()
+            ->profile(EditProfile::class)
+            ->emailVerification()
+            ->emailChangeVerification() // the old address stays until the new one is confirmed
             ->darkMode(false)
             ->colors([
                 'primary' => Color::Green,

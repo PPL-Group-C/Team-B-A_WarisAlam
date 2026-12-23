@@ -32,6 +32,9 @@
         {{-- Outside the list, so it stays in the top right corner when the menu wraps. --}}
         <div class="flex shrink-0 gap-6">
             @auth
+                @can('use-citizen-features')
+                    <a href="{{ route('filament.admin.auth.profile') }}" class="block whitespace-nowrap py-3 font-semibold text-[#05452b] hover:underline">Profil</a>
+                @endcan
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="whitespace-nowrap py-3 font-semibold text-red-700 hover:underline">Keluar</button>
