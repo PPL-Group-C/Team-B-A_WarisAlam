@@ -2,8 +2,10 @@
     use App\Enums\ReportStatus;
     use App\Support\ReportPresenter;
 
-    $canApprove = in_array(ReportStatus::Verified, $allowedTransitions, true);
-    $canReject = in_array(ReportStatus::Rejected, $allowedTransitions, true);
+    // Laporan milik moderator sendiri harus diperiksa moderator lain.
+    $isOwnReport = $isOwnReport ?? false;
+    $canApprove = ! $isOwnReport && in_array(ReportStatus::Verified, $allowedTransitions, true);
+    $canReject = ! $isOwnReport && in_array(ReportStatus::Rejected, $allowedTransitions, true);
     $canResolve = in_array(ReportStatus::Resolved, $allowedTransitions, true);
     $code = ReportPresenter::code($report->id);
     $titles = collect(ReportPresenter::SEVERITY_TITLES)->map(fn ($t, $l) => "Level {$l}: {$t}");
@@ -92,9 +94,14 @@
                 </button>
             </div>
         </div>
-        @unless ($canApprove || $canReject)
+        @if ($isOwnReport)
+            <p class="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800" role="note" data-testid="own-report-notice">
+                <i data-lucide="user-x" class="mt-0.5 h-3.5 w-3.5 shrink-0"></i>
+                Ini laporan Anda sendiri. Laporan harus diperiksa moderator lain.
+            </p>
+        @elseif (! ($canApprove || $canReject))
             <p class="mt-2 text-xs text-[#0f2a1d]/60">Tombol Setujui dan Tolak hanya tersedia untuk laporan berstatus "Menunggu Verifikasi".</p>
-        @endunless
+        @endif
 
         {{-- Modal konfirmasi setujui --}}
         <div x-cloak x-show="confirmApprove" x-transition.opacity @keydown.escape.window="confirmApprove = false"
@@ -139,17 +146,34 @@
 
 {{-- ===== Konfirmasi Selesai (hanya status in_progress) ===== --}}
 @if ($canResolve)
-    <section x-data="{ confirmResolve: false }" class="rounded-xl border border-forest/15 p-4" aria-labelledby="resolve-title">
-        <form method="POST" action="{{ route('moderation.resolve', $report) }}">
+    <section x-data="{ confirmResolve: false, files: [] }" class="rounded-xl border border-forest/15 p-4" aria-labelledby="resolve-title">
+        <form method="POST" action="{{ route('moderation.resolve', $report) }}" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="return_query" value="{{ $returnQuery }}">
             <h3 id="resolve-title" class="flex items-center gap-2 font-bold"><i data-lucide="flag" class="h-5 w-5 text-forest"></i> Konfirmasi Penyelesaian</h3>
-            <p class="mt-1 text-xs text-[#0f2a1d]/60">Instansi sedang menangani laporan ini. Lakukan konfirmasi apabila tindak lanjut telah terbukti selesai.</p>
+            <p class="mt-1 text-xs text-[#0f2a1d]/60">Instansi sedang menangani laporan ini. Lakukan konfirmasi apabila tindak lanjut telah terbukti selesai. Aturannya sama dengan instansi: wajib catatan dan foto bukti.</p>
             <label for="resolution_note" class="mb-1 mt-3 block text-sm font-semibold">Catatan penyelesaian <span class="text-red-700">*</span></label>
             <textarea id="resolution_note" name="resolution_note" rows="3" maxlength="2000"
+                      aria-describedby="resolution_note_public"
                       placeholder="Contoh: foto setelah penanganan dari BPK menunjukkan coretan telah dibersihkan."
                       class="w-full rounded-xl border border-forest/15 p-3 text-sm outline-none focus:ring-2 focus:ring-forest">{{ old('resolution_note') }}</textarea>
+            <p id="resolution_note_public" class="mt-1 text-xs text-[#0f2a1d]/60">Catatan ini akan tampil di halaman publik laporan. Jangan isi informasi internal.</p>
             @error('resolution_note') <p class="mt-1 text-xs text-red-700">{{ $message }}</p> @enderror
+
+            <label for="resolve_evidence_photos" class="mb-1 mt-3 block text-sm font-semibold">Foto bukti penyelesaian <span class="text-red-700">*</span></label>
+            <input id="resolve_evidence_photos" name="evidence_photos[]" type="file" multiple accept="image/jpeg,image/png"
+                   @change="files = Array.from($event.target.files).map(f => f.name)"
+                   class="block w-full cursor-pointer rounded-xl border border-dashed border-forest/30 bg-white px-3 py-2.5 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-mint file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-forest">
+            <p class="mt-1 text-xs text-[#0f2a1d]/60">Format JPG atau PNG, maksimal 5 foto, masing-masing maksimal 10 MB.</p>
+            <template x-if="files.length > 0">
+                <ul class="mt-2 flex flex-wrap gap-1.5 text-[11px]" data-testid="resolve-selected-files">
+                    <template x-for="(name, index) in files" :key="index + '-' + name">
+                        <li class="rounded-full bg-mint px-2.5 py-0.5 font-medium text-forest" x-text="name"></li>
+                    </template>
+                </ul>
+            </template>
+            @error('evidence_photos') <p class="mt-1 text-xs text-red-700" role="alert">{{ $message }}</p> @enderror
+            @error('evidence_photos.*') <p class="mt-1 text-xs text-red-700" role="alert">{{ $message }}</p> @enderror
             <div class="mt-3 flex justify-end">
                 <button type="button" @click="confirmResolve = true" data-action="resolve"
                         class="inline-flex items-center gap-2 rounded-lg bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-700">

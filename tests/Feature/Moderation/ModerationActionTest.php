@@ -9,14 +9,16 @@ use App\Models\User;
 use App\Services\ReportStatusService;
 use Database\Factories\DamageReportFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Storage;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\Concerns\CreatesRoleUsers;
 use Tests\TestCase;
 
 class ModerationActionTest extends TestCase
 {
-    use RefreshDatabase, CreatesRoleUsers;
+    use CreatesRoleUsers, RefreshDatabase;
 
     private User $moderator;
 
@@ -25,6 +27,12 @@ class ModerationActionTest extends TestCase
         parent::setUp();
 
         $this->moderator = $this->userWithRole('moderator');
+        Storage::fake('public');
+    }
+
+    private function photo(string $name = 'bukti.jpg'): UploadedFile
+    {
+        return UploadedFile::fake()->image($name, 800, 600);
     }
 
     private function pending(array $attributes = []): DamageReport
@@ -163,7 +171,10 @@ class ModerationActionTest extends TestCase
         $report = $this->inProgress();
 
         $this->actingAs($this->moderator)
-            ->post(route('moderation.resolve', $report), ['resolution_note' => 'Foto pasca-penanganan menunjukkan coretan sudah bersih.'])
+            ->post(route('moderation.resolve', $report), [
+                'resolution_note' => 'Foto pasca-penanganan menunjukkan coretan sudah bersih.',
+                'evidence_photos' => [$this->photo('sesudah-1.jpg'), $this->photo('sesudah-2.jpg')],
+            ])
             ->assertSessionHas('success');
 
         $this->assertSame('resolved', $report->fresh()->status);
@@ -171,6 +182,11 @@ class ModerationActionTest extends TestCase
             'report_id' => $report->id, 'from_status' => 'in_progress', 'to_status' => 'resolved',
             'note' => 'Foto pasca-penanganan menunjukkan coretan sudah bersih.',
         ]);
+
+        // Foto bukti menempel pada riwayat "Selesai", sama seperti tindak lanjut instansi.
+        $history = $report->statusHistories()->where('to_status', 'resolved')->firstOrFail();
+        $this->assertSame(['sesudah-1.jpg', 'sesudah-2.jpg'], $history->photos()->orderBy('id')->pluck('original_name')->all());
+        $this->assertCount(2, Storage::disk('public')->allFiles("reports/{$report->id}/progress"));
     }
 
     public function test_resolution_requires_a_note(): void
@@ -178,10 +194,42 @@ class ModerationActionTest extends TestCase
         $report = $this->inProgress();
 
         $this->actingAs($this->moderator)
-            ->post(route('moderation.resolve', $report), ['resolution_note' => ''])
+            ->post(route('moderation.resolve', $report), ['resolution_note' => '', 'evidence_photos' => [$this->photo()]])
             ->assertSessionHasErrors('resolution_note');
 
         $this->assertSame('in_progress', $report->fresh()->status);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_resolution_requires_a_photo_like_the_agency(): void
+    {
+        $report = $this->inProgress();
+
+        $this->actingAs($this->moderator)
+            ->post(route('moderation.resolve', $report), ['resolution_note' => 'Penanganan sudah selesai dilakukan.'])
+            ->assertSessionHasErrors(['evidence_photos' => 'Unggah minimal 1 foto bukti penyelesaian.']);
+
+        $this->actingAs($this->moderator)
+            ->post(route('moderation.resolve', $report), [
+                'resolution_note' => 'Penanganan sudah selesai dilakukan.',
+                'evidence_photos' => [UploadedFile::fake()->create('laporan.pdf', 100, 'application/pdf')],
+            ])
+            ->assertSessionHasErrors('evidence_photos.0');
+
+        $this->assertSame('in_progress', $report->fresh()->status);
+        $this->assertSame([], Storage::disk('public')->allFiles());
+    }
+
+    public function test_resolve_form_asks_for_photo_evidence(): void
+    {
+        $report = $this->inProgress();
+
+        $this->actingAs($this->moderator)
+            ->get(route('moderation.index', ['status' => 'in_progress', 'report' => $report->id]))
+            ->assertOk()
+            ->assertSee('enctype="multipart/form-data"', false)
+            ->assertSee('name="evidence_photos[]"', false)
+            ->assertSee('Foto bukti penyelesaian');
     }
 
     // ---- Transisi tidak valid ---------------------------------------------
@@ -205,6 +253,9 @@ class ModerationActionTest extends TestCase
     public function test_action_on_wrong_status_is_refused_by_service(string $status, string $route, array $payload): void
     {
         $report = DamageReportFactory::new()->state(['status' => $status])->create();
+        if ($route === 'moderation.resolve') {
+            $payload['evidence_photos'] = [$this->photo()];
+        }
 
         $this->actingAs($this->moderator)
             ->post(route($route, $report), $payload)
@@ -213,6 +264,7 @@ class ModerationActionTest extends TestCase
 
         $this->assertSame($status, $report->fresh()->status);
         $this->assertDatabaseCount('report_status_histories', 0);
+        $this->assertSame([], Storage::disk('public')->allFiles());
     }
 
     // ---- Otorisasi --------------------------------------------------------

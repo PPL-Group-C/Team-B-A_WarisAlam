@@ -8,15 +8,21 @@ use App\Exceptions\InvalidStatusTransitionException;
 use App\Models\DamageReport;
 use App\Models\ReportStatusHistory;
 use App\Models\User;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
 
 /**
  * SATU-SATUNYA tempat untuk mengubah status laporan.
- * Fitur lain (penerusan F09, tindak lanjut instansi) wajib lewat service ini
+ * Fitur lain (penerusan ke instansi, tindak lanjut instansi) wajib lewat service ini
  * supaya riwayat & event selalu tercatat.
  */
 class ReportStatusService
 {
+    /** Pesan saat staf mencoba memutuskan laporan yang ia kirim sendiri. */
+    public const OWN_REPORT_MESSAGE = 'Anda tidak bisa memproses laporan Anda sendiri. Minta moderator lain memeriksanya.';
+
     /** @var array<string, list<ReportStatus>> */
     private const TRANSITIONS = [
         'pending' => [ReportStatus::Verified, ReportStatus::Rejected],
@@ -36,6 +42,17 @@ class ReportStatusService
     public function canTransition(DamageReport $report, ReportStatus $to): bool
     {
         return in_array($to, $this->allowedTransitions($report), true);
+    }
+
+    /**
+     * Pelapor tidak boleh memutuskan laporannya sendiri (setujui, tolak, tandai duplikat),
+     * apa pun perannya. Dipakai oleh penjaga transisi dan oleh tampilan moderasi.
+     */
+    public function isOwnPendingReport(DamageReport $report, ?User $actor): bool
+    {
+        return $actor !== null
+            && $report->status === ReportStatus::Pending->value
+            && (int) $actor->getKey() === (int) $report->user_id;
     }
 
     /**
@@ -85,8 +102,8 @@ class ReportStatusService
             $from = ReportStatus::from($locked->status);
 
             // Pelapor tidak boleh memutuskan laporannya sendiri, apa pun perannya.
-            if ($from === ReportStatus::Pending && $actor?->getKey() === $locked->user_id) {
-                throw new InvalidStatusTransitionException('Anda tidak bisa memproses laporan Anda sendiri. Minta moderator lain memeriksanya.');
+            if ($this->isOwnPendingReport($locked, $actor)) {
+                throw new InvalidStatusTransitionException(self::OWN_REPORT_MESSAGE);
             }
 
             $locked->forceFill($attributes);
@@ -106,7 +123,7 @@ class ReportStatusService
                 'note' => $note,
             ]);
 
-            // TODO(F08): catat juga ke spatie/laravel-activitylog setelah paket dipasang tim fondasi.
+            // TODO: catat juga ke spatie/laravel-activitylog setelah paket dipasang tim fondasi.
 
             ReportStatusChanged::dispatch($locked, $from, $to, $actor, $note);
 
@@ -117,5 +134,49 @@ class ReportStatusService
         $report->setRawAttributes($fresh->getAttributes(), true);
 
         return $history;
+    }
+
+    /**
+     * Ubah status sambil melampirkan foto bukti ke baris riwayatnya. Dipakai oleh
+     * tindak lanjut instansi (PBI-27) dan konfirmasi selesai moderator (PBI-23),
+     * sehingga keduanya mengikuti aturan bukti yang sama. Foto yang sudah tersimpan
+     * dihapus lagi bila perubahan status gagal, jadi tidak ada berkas yatim.
+     *
+     * @param  list<UploadedFile>  $photos
+     *
+     * @throws InvalidStatusTransitionException
+     */
+    public function transitionWithEvidence(
+        DamageReport $report,
+        ReportStatus $to,
+        ?User $actor,
+        ?string $note,
+        array $photos,
+    ): ReportStatusHistory {
+        if (! $this->canTransition($report, $to)) {
+            throw InvalidStatusTransitionException::between($report->status, $to);
+        }
+
+        $uploads = array_map(fn (UploadedFile $file) => [
+            'path' => $file->store("reports/{$report->getKey()}/progress", 'public'),
+            'original_name' => $file->getClientOriginalName(),
+            'size_kb' => (int) ceil($file->getSize() / 1024),
+        ], $photos);
+
+        try {
+            return DB::transaction(function () use ($report, $to, $actor, $note, $uploads) {
+                $history = $this->transitionWithHistory($report, $to, $actor, $note);
+
+                if ($uploads !== []) {
+                    $history->photos()->createMany($uploads);
+                }
+
+                return $history;
+            });
+        } catch (Throwable $e) {
+            Storage::disk('public')->delete(array_column($uploads, 'path'));
+
+            throw $e;
+        }
     }
 }

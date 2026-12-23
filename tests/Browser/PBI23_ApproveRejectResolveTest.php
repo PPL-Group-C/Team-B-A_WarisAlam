@@ -13,7 +13,7 @@ use Tests\DuskTestCase;
  * Test case di sheet: TC.Moderasi.008 – TC.Moderasi.014.
  *
  * Strategi pengujian (E2E, black-box):
- * - Partisi aksi: setujui | tolak | konfirmasi selesai | batal (status tidak berubah).
+ * - Partisi aksi: setujui | tolak | konfirmasi selesai (catatan + foto bukti) | batal (status tidak berubah).
  * - Kondisi batas alasan tolak: "buram" (5 karakter, < 10 → tombol nonaktif) | alasan ≥ 10 karakter (terkirim).
  * - Partisi status: Menunggu Verifikasi (Setujui/Tolak aktif) | Terverifikasi (nonaktif) | Dalam Penanganan (Konfirmasi Selesai).
  * - Severity: diubah moderator (Level 3 → 4) → nilai asli pelapor tetap tersimpan dan ditampilkan.
@@ -96,8 +96,12 @@ class PBI23_ApproveRejectResolveTest extends DuskTestCase
             $browser->filter(['status' => ReportStatus::InProgress->value]);
             $browser->openReport($report->id);
 
+            // Sama dengan instansi (PBI-27): Selesai wajib disertai catatan dan foto bukti.
             $browser->assertSee('Konfirmasi Penyelesaian')
+                ->assertSee('Foto bukti penyelesaian')
                 ->type('resolution_note', 'Foto pasca-penanganan dari BPK menunjukkan coretan sudah dibersihkan.')
+                ->attach('evidence_photos[]', $this->evidenceFile())
+                ->waitFor('[data-testid="resolve-selected-files"]')
                 ->click('@resolve')
                 ->waitForText('Konfirmasi penyelesaian laporan '.ModerationPage::code($report->id).'?')
                 ->waitForReload(fn (Browser $b) => $b->press('Ya, Selesai'))
@@ -108,6 +112,7 @@ class PBI23_ApproveRejectResolveTest extends DuskTestCase
         });
 
         $this->assertSame(ReportStatus::Resolved->value, $report->fresh()->status);
+        $this->assertSame(1, $report->statusHistories()->where('to_status', 'resolved')->firstOrFail()->photos()->count());
     }
 
     /** TC.Moderasi.011 */

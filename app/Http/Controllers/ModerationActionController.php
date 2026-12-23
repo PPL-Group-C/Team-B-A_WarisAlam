@@ -6,6 +6,7 @@ use App\Enums\ReportStatus;
 use App\Exceptions\InvalidDuplicateException;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Http\Controllers\Concerns\KeepsQueueFilters;
+use App\Http\Requests\ResolveReportRequest;
 use App\Models\DamageReport;
 use App\Services\DuplicateReportService;
 use App\Services\ReportForwardingService;
@@ -81,20 +82,18 @@ class ModerationActionController extends Controller
             'Laporan '.ReportPresenter::code($report->id).' ditolak. Alasan penolakan telah disimpan dan dapat dibaca oleh pelapor.');
     }
 
-    public function resolve(Request $request, DamageReport $report): RedirectResponse
+    /** Konfirmasi selesai: wajib catatan dan foto bukti, sama dengan instansi (PBI-27). */
+    public function resolve(ResolveReportRequest $request, DamageReport $report): RedirectResponse
     {
-        Gate::authorize('moderate-reports');
+        try {
+            $this->statuses->transitionWithEvidence($report, ReportStatus::Resolved, $request->user(), $request->note(), $request->evidencePhotos());
+        } catch (InvalidStatusTransitionException $e) {
+            return redirect()->route('moderation.index', $this->queueQuery($request) + ['report' => $report->id])
+                ->with('error', $e->getMessage());
+        }
 
-        $data = $request->validate([
-            'resolution_note' => ['required', 'string', 'min:10', 'max:2000'],
-        ], [
-            'resolution_note.required' => 'Catatan penyelesaian wajib diisi.',
-            'resolution_note.min' => 'Catatan penyelesaian minimal :min karakter.',
-            'resolution_note.max' => 'Catatan penyelesaian maksimal :max karakter.',
-        ]);
-
-        return $this->apply($request, $report, ReportStatus::Resolved, [$data['resolution_note']], [],
-            'Penyelesaian laporan '.ReportPresenter::code($report->id).' telah dikonfirmasi.');
+        return redirect()->route('moderation.index', $this->queueQuery($request))
+            ->with('success', 'Penyelesaian laporan '.ReportPresenter::code($report->id).' telah dikonfirmasi.');
     }
 
     public function markDuplicate(Request $request, DamageReport $report, DuplicateReportService $duplicates): RedirectResponse

@@ -43,7 +43,9 @@ class ModerationController extends Controller
             ->withQueryString();
 
         $selected = $this->selectedReport($request->integer('report') ?: $queue->first()?->id);
-        $selectedIsPending = $selected?->status === ReportStatus::Pending->value;
+        // Laporan milik moderator sendiri harus diperiksa moderator lain.
+        $isOwnReport = $selected !== null && $statuses->isOwnPendingReport($selected, $request->user());
+        $selectedIsPending = $selected?->status === ReportStatus::Pending->value && ! $isOwnReport;
 
         return view('moderation.index', [
             'filters' => $filters,
@@ -51,6 +53,7 @@ class ModerationController extends Controller
             'selected' => $selected,
             'selectedStatus' => $selected?->statusEnum(),
             'allowedTransitions' => $selected ? $statuses->allowedTransitions($selected) : [],
+            'isOwnReport' => $isOwnReport,
             'returnQuery' => http_build_query(array_intersect_key($filters, array_flip(self::QUEUE_PARAMS))),
             'reporterStats' => $selected ? $this->reporterStats($selected) : null,
             'evidence' => $selected ? $this->evidence($selected) : null,
