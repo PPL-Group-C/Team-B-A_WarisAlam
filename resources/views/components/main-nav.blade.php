@@ -11,7 +11,7 @@
                 ['Laporan Warga', route('reports.index'), request()->routeIs('reports.index', 'reports.show')],
                 ['Detail Situs', route('map.index'), request()->routeIs('sites.*')], // sites are picked on the map
                 ['Laporan Saya', route('reports.mine'), request()->routeIs('reports.mine')],
-                ['Adopsi & Check-in', false, false],
+                ['Adopsi & Check-in', route('adoptions.index'), request()->routeIs('adoptions.*')],
                 ['Moderasi', Gate::allows('moderate-reports') ? route('moderation.index') : null, request()->routeIs('moderation.*')],
                 ['Petugas BPK/BKSDA', Gate::allows('handle-agency-reports') ? route('agency.index') : null, request()->routeIs('agency.*')],
                 ['Dana Donasi', Gate::allows('handle-agency-reports') ? route('transparency.index') : null, request()->routeIs('transparency.*')],

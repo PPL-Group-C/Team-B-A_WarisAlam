@@ -224,18 +224,15 @@
         </section>
 
         {{-- Aksi --}}
-        <section class="space-y-2">
-            @if (Route::has('reports.create'))
-                <a href="{{ route('reports.create') }}"
-                   class="flex w-full items-center justify-center gap-2 rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-700">
-                    <i data-lucide="siren" class="h-4 w-4"></i>Laporkan Kerusakan
-                </a>
-            @endif
-            <button type="button" disabled title="Fitur adopsi hadir di Sprint 2"
-                    class="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-forest/30 px-4 py-2.5 text-sm font-semibold text-forest/60">
-                <i data-lucide="heart-handshake" class="h-4 w-4"></i>Adopsi Situs (segera hadir)
-            </button>
-        </section>
+        @if (Route::has('reports.create'))
+            <a href="{{ route('reports.create') }}"
+               class="flex w-full items-center justify-center gap-2 rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-700">
+                <i data-lucide="siren" class="h-4 w-4"></i>Laporkan Kerusakan
+            </a>
+        @endif
+
+        {{-- Sprint 2 — PBI-37..39: adopsi, check-in GPS, Site Guardian --}}
+        @include('sites.partials.adoption-card')
 
         @include('donations.site-section')
 

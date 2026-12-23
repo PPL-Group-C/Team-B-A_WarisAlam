@@ -28,11 +28,6 @@ class HeritageSite extends Model
         return $this->hasMany(SitePhoto::class)->ordered();
     }
 
-    public function adopters(): BelongsToMany
-    {
-        return $this->belongsToMany(User::class, 'site_adoptions');
-    }
-
     public function donations(): HasMany
     {
         return $this->hasMany(Donation::class);
@@ -46,5 +41,46 @@ class HeritageSite extends Model
     public function reports(): HasMany
     {
         return $this->hasMany(DamageReport::class);
+    }
+
+    // ---- Adopsi, check-in & badge (Raihan, PBI-37..39) --------------------
+
+    public function adoptions(): HasMany
+    {
+        return $this->hasMany(SiteAdoption::class);
+    }
+
+    /** Warga yang mengadopsi situs ini, mis. untuk notifikasi perubahan status (PBI-36). */
+    public function adopters(): BelongsToMany
+    {
+        return $this->belongsToMany(User::class, 'site_adoptions')->withTimestamps();
+    }
+
+    public function checkIns(): HasMany
+    {
+        return $this->hasMany(SiteCheckIn::class);
+    }
+
+    public function badges(): HasMany
+    {
+        return $this->hasMany(SiteBadge::class);
+    }
+
+    /** Apakah warga ini sudah mengadopsi situs ini (PBI-37). */
+    public function isAdoptedBy(User $user): bool
+    {
+        return $this->adoptions()->where('user_id', $user->id)->exists();
+    }
+
+    /** Apakah warga ini sudah check-in di situs ini hari ini (PBI-38). */
+    public function hasCheckInTodayBy(User $user): bool
+    {
+        return $this->checkIns()->where('user_id', $user->id)->today()->exists();
+    }
+
+    /** Radius check-in situs ini dalam meter (PBI-38). */
+    public function checkinRadius(): int
+    {
+        return (int) ($this->checkin_radius_m ?: config('adoption.checkin.radius_m', 500));
     }
 }
