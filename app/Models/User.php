@@ -30,7 +30,27 @@ class User extends Authenticatable implements FilamentUser
 
     public function canAccessPanel(Panel $panel): bool
     {
-        return (bool) $this->is_active;
+        return (bool) $this->is_active
+            && $this->hasAnyRole(['admin', 'superadmin', 'instansi']);
+    }
+
+    public function hasGlobalStatisticsAccess(): bool
+    {
+        return $this->hasAnyRole(['admin', 'superadmin']);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function assignedProvinces(): array
+    {
+        return $this->provinces()
+            ->pluck('province')
+            ->filter(fn (?string $province): bool => filled($province))
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
     }
 
     public function provinces(): HasMany

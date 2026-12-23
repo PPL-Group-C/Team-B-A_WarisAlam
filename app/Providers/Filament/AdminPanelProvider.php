@@ -2,21 +2,24 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Pages\Dashboard;
+use App\Http\Controllers\RegionalStatisticsController;
+use App\Http\Controllers\ReportChartController;
+use App\Http\Controllers\TopThreatenedSiteController;
 use Filament\Http\Middleware\Authenticate;
 use Filament\Http\Middleware\AuthenticateSession;
 use Filament\Http\Middleware\DisableBladeIconComponents;
 use Filament\Http\Middleware\DispatchServingFilamentEvent;
-use Filament\Pages\Dashboard;
 use Filament\Panel;
 use Filament\PanelProvider;
 use Filament\Support\Colors\Color;
 use Filament\Widgets\AccountWidget;
-use Filament\Widgets\FilamentInfoWidget;
 use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\StartSession;
+use Illuminate\Support\Facades\Route;
 use Illuminate\View\Middleware\ShareErrorsFromSession;
 
 class AdminPanelProvider extends PanelProvider
@@ -50,8 +53,20 @@ class AdminPanelProvider extends PanelProvider
             )
             ->widgets([
                 AccountWidget::class,
-                FilamentInfoWidget::class,
             ])
+            ->authenticatedRoutes(function (): void {
+                Route::get('/report-charts/data', [ReportChartController::class, 'index'])
+                    ->middleware('can:view-report-statistics')
+                    ->name('report-charts.data');
+
+                Route::get('/regional-statistics/data', [RegionalStatisticsController::class, 'index'])
+                    ->middleware('can:view-report-statistics')
+                    ->name('regional-statistics.data');
+
+                Route::get('/top-threatened-sites/data', [TopThreatenedSiteController::class, 'index'])
+                    ->middleware('can:view-report-statistics')
+                    ->name('top-threatened-sites.data');
+            })
             ->middleware([
                 EncryptCookies::class,
                 AddQueuedCookiesToResponse::class,

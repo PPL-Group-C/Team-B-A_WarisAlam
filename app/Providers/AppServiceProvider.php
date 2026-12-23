@@ -36,5 +36,11 @@ class AppServiceProvider extends ServiceProvider
             // Fallback sebelum spatie/laravel-permission terpasang.
             return in_array(strtolower($user->email), config('moderation.moderator_emails', []), true);
         });
+
+        // F14 Statistik & Grafik Laporan (PBI #40): Admin, Superadmin, dan Agency (instansi).
+        Gate::define('view-report-statistics', function (User $user): bool {
+            return (bool) $user->is_active
+                && $user->hasAnyRole(['admin', 'superadmin', 'instansi']);
+        });
     }
 }

@@ -6,6 +6,7 @@ use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Forms\Components\Select;
 use Filament\Schemas\Schema;
+use Illuminate\Database\Eloquent\Builder;
 
 class UserForm
 {
@@ -34,7 +35,16 @@ class UserForm
 
                 Select::make('roles')
                     ->label('User Role')
-                    ->relationship(name: 'roles', titleAttribute: 'name')
+                    ->relationship(
+                        name: 'roles',
+                        titleAttribute: 'name',
+                        modifyQueryUsing: fn (Builder $query) => $query->whereIn(
+                            'name',
+                            auth()->user()?->hasRole('superadmin')
+                                ? ['admin', 'warga', 'moderator', 'instansi']
+                                : ['warga', 'moderator', 'instansi']
+                        )
+                    )
                     ->multiple()
                     ->preload()
                     ->live()
