@@ -9,8 +9,12 @@ use App\Http\Resources\DamageReportResource;
 use App\Models\DamageReport;
 use App\Models\HeritageSite;
 use App\Support\ExifReader;
+use App\Support\PhotoMetadata;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class DamageReportController extends Controller
 {
@@ -127,8 +131,18 @@ class DamageReportController extends Controller
                         (float) $report->latitude, (float) $report->longitude,
                     ) <= self::EXIF_MAX_DISTANCE_M;
 
+                // The checks above needed the hidden GPS data; the public file must not reveal it.
+                try {
+                    $photo = PhotoMetadata::strip($file->getContent());
+                } catch (RuntimeException) {
+                    throw ValidationException::withMessages(['photos' => "Foto {$file->getClientOriginalName()} rusak. Pilih foto lain."]);
+                }
+
+                $path = "reports/{$report->id}/{$file->hashName()}";
+                Storage::disk('public')->put($path, $photo);
+
                 $report->photos()->create([
-                    'path' => $file->store("reports/{$report->id}", 'public'),
+                    'path' => $path,
                     'original_name' => $file->getClientOriginalName(),
                     'size_kb' => $sizeKb,
                     'exif_valid' => $valid,
@@ -143,6 +157,6 @@ class DamageReportController extends Controller
             ->route('reports.create')
             ->with('status', $isDraft
                 ? 'Draf laporan tersimpan.'
-                : 'Laporan terkirim dan menunggu verifikasi BPK.');
+                : 'Laporan terkirim dan menunggu verifikasi moderator.');
     }
 }
