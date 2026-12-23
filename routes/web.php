@@ -47,7 +47,8 @@ Route::middleware('auth')->group(function () {
 
 Route::middleware(['auth', 'can:use-citizen-features'])->group(function () {
     Route::get('/laporan/baru', [DamageReportController::class, 'create'])->name('reports.create');
-    Route::post('/laporan', [DamageReportController::class, 'store'])->name('reports.store');
+    Route::post('/laporan', [DamageReportController::class, 'store'])
+        ->middleware('throttle:20,60,laporan')->name('reports.store');
     Route::get('/laporan/saya', [DamageReportController::class, 'mine'])->name('reports.mine');
 
     Route::post('/laporan/{report}/verifikasi', [ReportVerificationController::class, 'store'])
