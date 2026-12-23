@@ -98,7 +98,7 @@ class PBI22_ModerationQueueTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($warga) {
             $browser->loginAs($warga)
                 ->visit('/moderasi')
-                ->assertSee('403')
+                ->assertSee('Halaman ini tidak bisa dibuka')
                 ->assertDontSee('Antrean Laporan Lapangan')
                 ->assertMissing('[data-report-card]');
         });
@@ -112,7 +112,7 @@ class PBI22_ModerationQueueTest extends DuskTestCase
         $this->browse(function (Browser $browser) {
             $browser->logout()
                 ->visit('/moderasi')
-                ->assertSee('403')
+                ->assertSee('Halaman ini tidak bisa dibuka')
                 ->assertDontSee('Antrean Laporan Lapangan')
                 ->assertMissing('[data-report-card]');
         });

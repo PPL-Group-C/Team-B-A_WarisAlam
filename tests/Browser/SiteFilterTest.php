@@ -137,7 +137,7 @@ class SiteFilterTest extends DuskTestCase
 
             $browser->type('@search', 'situs yang tidak ada')
                 ->waitFor('@noResults')
-                ->assertSeeIn('@noResults', 'No sites found.')
+                ->assertSeeIn('@noResults', 'Situs tidak ditemukan.')
                 ->assertMarkerCount(0)
                 ->assertMissing('.site-marker')
                 ->assertMissing('.site-cluster')

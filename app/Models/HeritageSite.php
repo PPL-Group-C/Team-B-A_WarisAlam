@@ -33,6 +33,16 @@ class HeritageSite extends Model
         return $this->belongsToMany(User::class, 'site_adoptions');
     }
 
+    public function donations(): HasMany
+    {
+        return $this->hasMany(Donation::class);
+    }
+
+    public function transparencyReports(): HasMany
+    {
+        return $this->hasMany(TransparencyReport::class);
+    }
+
     public function reports(): HasMany
     {
         return $this->hasMany(DamageReport::class);
