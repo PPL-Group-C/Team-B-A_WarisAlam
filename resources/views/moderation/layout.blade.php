@@ -1,7 +1,7 @@
 {{--
-    Layout SEMENTARA untuk modul Moderasi (F08).
-    Setelah layout utama dari tim fondasi tersedia, cukup ganti
-    @extends('moderation.layout') di moderation/index.blade.php.
+    Layout panel kerja: dasbor Moderasi dan dasbor Instansi (PBI-26).
+    Section opsional: role-label (nama peran di pojok kanan atas),
+    search-action (tujuan kotak pencarian di header).
 --}}
 <!DOCTYPE html>
 <html lang="id">
@@ -51,7 +51,7 @@
         </a>
 
         {{-- Pencarian global (sementara diarahkan ke pencarian antrean moderasi sampai fitur pencarian situs tersedia). --}}
-        <form method="GET" action="{{ route('moderation.index') }}" class="hidden max-w-md flex-1 md:block" role="search">
+        <form method="GET" action="@yield('search-action', route('moderation.index'))" class="hidden max-w-md flex-1 md:block" role="search">
             <label class="relative block">
                 <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-forest/60"></i>
                 <input type="search" name="q" value="{{ request('q') }}"
@@ -62,17 +62,14 @@
 
         @auth
             <div class="flex items-center gap-3">
-                {{-- Notifikasi: tampilan saja, isinya dari fitur notifikasi (Fasya). --}}
-                <span class="relative grid h-9 w-9 place-items-center rounded-full text-forest hover:bg-mint" title="Notifikasi">
-                    <i data-lucide="bell" class="h-5 w-5"></i>
-                </span>
+                <x-notification-bell />
                 <div class="flex items-center gap-2">
                     <span class="grid h-9 w-9 place-items-center rounded-full bg-forest text-sm font-semibold text-white">
                         {{ str(auth()->user()->name)->substr(0, 1)->upper() }}
                     </span>
                     <span class="hidden text-xs leading-tight sm:block">
                         <span class="block font-semibold">{{ auth()->user()->name }}</span>
-                        <span class="block text-forest">Moderator</span>
+                        <span class="block text-forest">@yield('role-label', 'Moderator')</span>
                     </span>
                     <i data-lucide="chevron-down" class="hidden h-4 w-4 text-forest/60 sm:block"></i>
                 </div>
@@ -80,34 +77,14 @@
         @endauth
     </div>
 
-    <nav class="border-t border-forest/10">
-        <ul class="mx-auto flex max-w-7xl gap-8 overflow-x-auto px-4 text-sm sm:px-8 lg:justify-between">
-            @foreach ([
-                ['Jelajah Peta', '#', false],
-                ['Lapor Kerusakan', Route::has('reports.create') ? route('reports.create') : '#', false],
-                ['Detail Situs', '#', false],
-                ['Laporan Saya', '#', false],
-                ['Adopsi & Check-in', '#', false],
-                ['Moderasi', route('moderation.index'), true],
-                ['Petugas BPK/BKSDA', '#', false],
-                ['Admin & Statistik', '#', false],
-            ] as [$label, $href, $active])
-                <li>
-                    <a href="{{ $href }}"
-                       class="block whitespace-nowrap border-b-2 py-3 {{ $active ? 'border-forest font-semibold text-forest' : 'border-transparent hover:text-forest' }}">
-                        {{ $label }}
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
+    <x-main-nav width="max-w-7xl px-4 sm:px-8" />
 </header>
 
 @yield('content')
 
 {{-- Footer sesuai desain Figma (isi sama dengan layouts/app.blade.php). --}}
 <footer class="mx-auto mt-12 max-w-7xl bg-mint" data-testid="site-footer">
-    <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-[2fr_1fr_1fr]">
+    <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-[2fr_1fr]">
         <div>
             <p class="mb-2 flex items-center gap-2 text-lg font-bold text-forest">
                 <span class="grid h-7 w-7 place-items-center rounded-full bg-white"><i data-lucide="landmark" class="h-4 w-4"></i></span>
@@ -124,14 +101,7 @@
             <ul class="space-y-1 text-xs">
                 <li>Katalog Cagar Budaya</li>
                 <li>Peta Kerusakan Spasial</li>
-                <li>Standar SOP Pelaporan Cepat</li>
-                <li>Buku Panduan Relawan</li>
             </ul>
-        </div>
-        <div>
-            <p class="mb-2 text-base font-bold text-forest">Bantuan</p>
-            <p class="text-xs font-semibold">Pusat Layanan Darurat Cagar:</p>
-            <p class="text-sm font-bold text-forest">0800-1-WARISAN (Bebas Pulsa)</p>
         </div>
     </div>
     <div class="mx-auto flex max-w-7xl flex-col gap-2 border-t border-forest/10 px-4 py-4 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">

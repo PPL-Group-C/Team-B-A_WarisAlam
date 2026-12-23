@@ -39,7 +39,7 @@ class SiteDetailDemoSeeder extends Seeder
                 'city' => $data['city'],
                 'description' => $data['description'],
                 'history' => $data['history'],
-                'facts' => json_encode($data['facts'], JSON_UNESCAPED_UNICODE),
+                'facts' => $data['facts'],
                 'status' => SiteStatus::fromScore($data['threat_score'])->value,
                 'threat_score' => $data['threat_score'],
                 'score_updated_at' => now()->subMinutes(10 + $i * 7),

@@ -30,7 +30,7 @@ class SiteDetailTest extends TestCase
             'city' => 'Kabupaten Magelang',
             'description' => 'Candi untuk pengujian halaman detail.',
             'history' => "Dibangun pada abad ke-9.\n\nDipugar pada 1980.",
-            'facts' => json_encode([['label' => 'Tinggi', 'value' => '35 meter']]),
+            'facts' => [['label' => 'Tinggi', 'value' => '35 meter']],
             'status' => 'safe',
             'threat_score' => 1.5,
             ...$attributes,
@@ -205,10 +205,11 @@ class SiteDetailTest extends TestCase
             ->assertSee('Kasus '.ReportPresenter::code($report->id))
             ->assertSeeInOrder([
                 'Laporan dikirim warga',
-                'Terverifikasi', 'Foto dan lokasi sesuai.',
+                'Terverifikasi',
                 'Diteruskan', 'Diteruskan ke BPK Wilayah X.',
                 'Dalam Penanganan', 'Tim BPK menjadwalkan pembersihan.',
             ])
+            ->assertDontSee('Foto dan lokasi sesuai.') // the approval note is for the agency only
             ->assertSee('Pelapor Anonim')
             ->assertDontSee('Pelapor Rahasia');
     }

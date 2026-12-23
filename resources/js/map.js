@@ -65,7 +65,13 @@ function clusterIcon(cluster) {
         .reduce((a, b) => (b.rank > a.rank ? b : a), STATUS_STYLES.safe);
 
     const count = cluster.getChildCount();
-    const size = count < 10 ? 36 : count < 50 ? 44 : 52;
+
+    let size = 52;
+    if (count < 10) {
+        size = 36;
+    } else if (count < 50) {
+        size = 44;
+    }
 
     return L.divIcon({
         className: 'site-cluster',

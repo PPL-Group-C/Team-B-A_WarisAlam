@@ -84,6 +84,20 @@ class ThreatScoreTest extends TestCase
         $this->assertScore(3.0);
     }
 
+    public function test_a_resolved_report_no_longer_counts_and_the_site_becomes_safe_again(): void
+    {
+        $this->report(severity: 5, attributes: ['status' => ReportStatus::Forwarded->value]);
+        $this->report(severity: 5, attributes: ['status' => ReportStatus::InProgress->value]);
+        $this->report(severity: 5);
+        $this->assertScore(15.0);
+        $this->assertSame('threatened', $this->site->status);
+
+        DamageReport::query()->update(['status' => ReportStatus::Resolved->value]);
+
+        $this->assertScore(0.0);
+        $this->assertSame('safe', $this->site->status);
+    }
+
     public function test_reports_of_other_sites_are_not_counted_and_old_score_is_cleared(): void
     {
         $this->site->update(['threat_score' => 18.3]);

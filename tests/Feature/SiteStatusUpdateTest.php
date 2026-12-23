@@ -68,6 +68,30 @@ class SiteStatusUpdateTest extends TestCase
             ->assertJsonPath('data.0.threat_score', 15);
     }
 
+    public function test_reports_that_are_not_accepted_do_not_change_the_status(): void
+    {
+        foreach ([ReportStatus::Pending, ReportStatus::Rejected] as $status) {
+            DamageReportFactory::new()->count(3)->atSite($this->site)->status($status)->create(['severity' => 5]);
+        }
+
+        $this->assertStatusAfterRun('safe');
+    }
+
+    public function test_map_data_keeps_the_old_status_when_the_run_fails(): void
+    {
+        $this->report(5, 5, 5);
+        $broken = HeritageSiteFactory::new()->create();
+        HeritageSite::updating(fn (HeritageSite $site) => $site->is($broken) ? throw new \RuntimeException('boom') : null);
+
+        try {
+            $this->artisan('sites:recalculate-scores')->run();
+            $this->fail('The run should have failed.');
+        } catch (\RuntimeException) {
+            $sites = collect($this->getJson('/map/sites')->assertOk()->json('data'));
+            $this->assertSame('safe', $sites->firstWhere('id', $this->site->id)['status']);
+        }
+    }
+
     private function report(int ...$severities): void
     {
         foreach ($severities as $severity) {

@@ -22,7 +22,7 @@ return new class extends Migration
             $t->id();
             $t->foreignId('user_id')->constrained()->cascadeOnDelete();
             $t->foreignId('heritage_site_id')->constrained()->restrictOnDelete();
-            $t->string('status', 20)->default('draft')->index(); // draft | submitted | ...
+            $t->string('status', 20)->default('draft')->index(); // draft | pending | verified | ... (see ReportStatus)
             $t->string('category', 30)->nullable();
             $t->unsignedTinyInteger('severity')->nullable();      // 1..5
             $t->decimal('latitude', 10, 7)->nullable();

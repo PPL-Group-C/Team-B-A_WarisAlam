@@ -88,7 +88,7 @@ class VerifyReportsTest extends DuskTestCase
 
     public function test_guests_see_the_counts_but_cannot_vote(): void
     {
-        $report = $this->createReport($this->reporter('Budi Santoso'), anonymous: false);
+        $report = $this->createReport($this->reporter('Budi Santoso'), anonymous: false, status: 'verified');
 
         $this->browse(function (Browser $browser) use ($report) {
             $browser->visit("/laporan/{$report->id}")
@@ -99,7 +99,7 @@ class VerifyReportsTest extends DuskTestCase
 
     public function test_enough_confirmations_show_the_verified_badge(): void
     {
-        $report = $this->createReport($this->reporter('Budi Santoso'), anonymous: false);
+        $report = $this->createReport($this->reporter('Budi Santoso'), anonymous: false, status: 'verified');
 
         User::factory()->count(3)->create()->each(
             fn (User $u) => ReportVerification::create([

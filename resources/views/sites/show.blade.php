@@ -14,7 +14,7 @@
 @endphp
 
 @section('content')
-<nav aria-label="Breadcrumb" class="mb-4 text-xs">
+<nav aria-label="Jejak halaman" class="mb-4 text-xs">
     <ol class="flex flex-wrap items-center gap-1.5">
         <li><a href="{{ url('/map') }}" class="text-forest hover:underline">Jelajahi Peta</a></li>
         <li aria-hidden="true">/</li>
@@ -201,7 +201,7 @@
             </ul>
 
             <p class="mt-3 text-[11px] leading-relaxed">
-                Skor dihitung dari laporan terverifikasi: severity &times; bobot verifikasi &times; 0,5<sup>(umur hari / 30)</sup>.
+                Skor dihitung dari laporan terverifikasi: tingkat keparahan &times; bobot verifikasi &times; 0,5<sup>(umur hari / 30)</sup>. Laporan yang sudah selesai ditangani tidak dihitung.
                 @if ($scoreUpdatedAt)
                     Diperbarui {{ $scoreUpdatedAt->diffForHumans() }}.
                 @endif
@@ -233,6 +233,8 @@
 
         {{-- Sprint 2 — PBI-37..39: adopsi, check-in GPS, Site Guardian --}}
         @include('sites.partials.adoption-card')
+
+        @include('donations.site-section')
 
         {{-- Lokasi --}}
         <section aria-labelledby="lokasi-title" class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-forest/10">

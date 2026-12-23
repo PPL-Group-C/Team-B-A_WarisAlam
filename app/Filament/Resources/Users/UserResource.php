@@ -8,6 +8,7 @@ use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\Schemas\UserForm;
 use App\Filament\Resources\Users\Tables\UsersTable;
 use App\Models\User;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -19,33 +20,47 @@ class UserResource extends Resource
 {
     protected static ?string $model = User::class;
 
-    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedRectangleStack;
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;
+
+    protected static ?string $modelLabel = 'pengguna';
+
+    protected static ?string $pluralModelLabel = 'pengguna';
 
     protected static ?string $recordTitleAttribute = 'name';
 
     public static function canViewAny(): bool
     {
-        return auth()->user()?->hasRole('admin') ?? false;
+        return auth()->user()?->isAdmin() ?? false;
     }
 
     public static function canCreate(): bool
     {
-        return auth()->user()?->hasRole('admin') ?? false;
+        return auth()->user()?->isAdmin() ?? false;
     }
 
+    /** Only a superadmin manages other admins; everyone here may edit their own account. */
     public static function canEdit(Model $record): bool
     {
-        return auth()->user()?->hasRole('admin') ?? false;
+        $user = auth()->user();
+
+        return $user?->isAdmin()
+            && ($user->hasRole('superadmin') || $user->is($record) || ! $record->isAdmin());
     }
 
-    public static function canDelete(Model $record): bool
+    /** Nobody deletes their own account, so there is always a superadmin left. The delete button checks this, not canDelete(). */
+    public static function getDeleteAuthorizationResponse(Model $record): Response
     {
-        return auth()->user()?->hasRole('admin') ?? false;
+        return match (true) {
+            ! static::canEdit($record), auth()->user()->is($record) => Response::deny(),
+            // The database would delete the reports together with the account.
+            $record->reports()->exists() => Response::deny('Pengguna ini punya laporan kerusakan, jadi tidak bisa dihapus. Nonaktifkan akunnya saja.'),
+            default => Response::allow(),
+        };
     }
 
     public static function canDeleteAny(): bool
     {
-        return auth()->user()?->hasRole('admin') ?? false;
+        return auth()->user()?->isAdmin() ?? false;
     }
 
     public static function form(Schema $schema): Schema

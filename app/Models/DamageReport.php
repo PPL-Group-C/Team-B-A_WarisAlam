@@ -30,6 +30,7 @@ class DamageReport extends Model
             'submitted_at' => 'datetime',
             'moderated_at' => 'datetime', // F08
             'rejected_as_duplicate' => 'boolean', // F08
+            'forwarded_at' => 'datetime', // PBI-25
         ];
     }
 
@@ -38,7 +39,38 @@ class DamageReport extends Model
         $canSee = ! $this->is_anonymous
             || ($viewer && Gate::forUser($viewer)->allows('view-reporter-identity', $this));
 
-        return $canSee ? $this->user->name : 'Pelapor Anonim';
+        if (! $canSee) {
+            return 'Pelapor Anonim';
+        }
+
+        // The marker tells staff that this name must not be passed on.
+        return $this->user->name.($this->is_anonymous ? ' (Anonim)' : '');
+    }
+
+    /**
+     * Reports the community may read and vote on: accepted ones for everyone, waiting ones only after login,
+     * because the moderation queue uses those votes (PBI-30).
+     */
+    public function scopeOpenTo(Builder $query, ?User $viewer): void
+    {
+        $statuses = ReportStatus::values(ReportStatus::accepted());
+
+        if ($viewer) {
+            $statuses[] = ReportStatus::Pending->value;
+        }
+
+        $query->whereIn($query->qualifyColumn('status'), $statuses)->notDuplicate();
+    }
+
+    /** Only the owner may continue a report, and only while it is still a draft. */
+    public function isDraftOf(?User $user): bool
+    {
+        return $this->status === 'draft' && $user?->id === $this->user_id;
+    }
+
+    public function isOpenTo(?User $viewer): bool
+    {
+        return self::query()->openTo($viewer)->whereKey($this->id)->exists();
     }
 
     // ---- F08 Moderasi (Akmal) -------------------------------------------
@@ -77,18 +109,15 @@ class DamageReport extends Model
         return $this->duplicate_of_id !== null || $this->rejected_as_duplicate;
     }
 
-    /** Konfirmasi / bantahan warga (PBI-28/30). */
-    public function confirmations(): HasMany
-    {
-        return $this->hasMany(ReportConfirmation::class, 'report_id');
-    }
-
-    /** Tambah atribut confirm_count & dispute_count tanpa N+1. */
+    /**
+     * Tambah atribut confirm_count & dispute_count tanpa N+1 (PBI-30).
+     * Sumbernya suara warga dari fitur konfirmasi laporan (PBI-28, tabel report_verifications).
+     */
     public function scopeWithConfirmationCounts(Builder $query): void
     {
         $query->withCount([
-            'confirmations as confirm_count' => fn (Builder $q) => $q->where('type', ConfirmationType::Confirm->value),
-            'confirmations as dispute_count' => fn (Builder $q) => $q->where('type', ConfirmationType::Dispute->value),
+            'verifications as confirm_count' => fn (Builder $q) => $q->where('verdict', ConfirmationType::Confirm->value),
+            'verifications as dispute_count' => fn (Builder $q) => $q->where('verdict', ConfirmationType::Dispute->value),
         ]);
     }
 

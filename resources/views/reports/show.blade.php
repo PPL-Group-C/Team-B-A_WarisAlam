@@ -9,7 +9,7 @@
     [$statusLabel, $statusClass] = [
         'verified' => ['Terverifikasi warga', 'bg-forest text-white'],
         'disputed' => ['Diperdebatkan', 'bg-amber-100 text-amber-900'],
-        'unverified' => ['Belum diverifikasi', 'bg-mint text-forest'],
+        'unverified' => ['Belum cukup suara warga', 'bg-mint text-forest'],
     ][$report->verificationStatus()];
 @endphp
 
@@ -31,14 +31,27 @@
                 <h1 class="text-xl font-bold text-forest">{{ $report->site->name }}</h1>
                 <p class="mt-1 text-sm">{{ $report->category?->label() }} &bull; Keparahan {{ $report->severity }}/5</p>
             </div>
-            <span class="rounded-full px-3 py-1 text-xs font-semibold {{ $statusClass }}">{{ $statusLabel }}</span>
+            <span class="flex flex-wrap gap-1 text-xs font-semibold">
+                <span class="rounded-full bg-white px-3 py-1 text-forest">{{ $report->statusEnum()?->label() ?? 'Draf' }}</span>
+                <span class="rounded-full px-3 py-1 {{ $statusClass }}">{{ $statusLabel }}</span>
+            </span>
         </div>
         <p class="mt-3 whitespace-pre-line text-sm">{{ $report->description }}</p>
         <p class="mt-3 text-xs">
             Dilaporkan oleh {{ $report->reporterNameFor($me) }}
+            @unless ($report->is_anonymous)
+                <span class="rounded-full bg-white px-2 py-0.5 text-[11px] font-semibold text-forest">{{ \App\Support\Reputation::tier((int) $report->user->reputation_points) }}</span>
+            @endunless
             @if ($report->latitude) &bull; Lokasi {{ $report->latitude }}, {{ $report->longitude }} @endif
         </p>
     </header>
+
+    @if ($isOwner && $report->status === 'draft')
+        <a href="{{ route('reports.edit', $report) }}"
+           class="inline-block rounded-lg bg-forest px-5 py-3 text-sm font-semibold text-white hover:bg-forest-700">Lanjutkan Draf</a>
+    @endif
+
+    @includeWhen($isOwner, 'reports.partials.timeline')
 
     @if ($report->photos->isNotEmpty())
         <div class="grid gap-3 md:grid-cols-2">
@@ -57,9 +70,11 @@
         </p>
 
         @if (! $me)
-            <p class="mt-4 text-sm">Masuk untuk memverifikasi laporan ini.</p>
+            <p class="mt-4 text-sm"><a href="{{ route('filament.admin.auth.login') }}" class="font-semibold text-forest underline">Masuk</a> untuk memverifikasi laporan ini.</p>
         @elseif ($isOwner)
             <p class="mt-4 text-sm">Ini laporan Anda. Warga lain yang akan memverifikasinya.</p>
+        @elseif (! $isOpen)
+            <p class="mt-4 text-sm">Laporan ini tidak bisa diverifikasi warga karena tidak lolos moderasi.</p>
         @else
             <form method="POST" action="{{ route('reports.verify', $report) }}" class="mt-4 space-y-3">
                 @csrf
