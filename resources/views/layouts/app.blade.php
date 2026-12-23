@@ -70,7 +70,7 @@
                 ['Lapor Kerusakan', route('reports.create'), request()->routeIs('reports.*')],
                 ['Detail Situs', '#', false],
                 ['Laporan Saya', '#', false],
-                ['Adopsi & Check-in', '#', false],
+                ['Adopsi & Check-in', route('adoptions.index'), request()->routeIs('adoptions.*')],
                 ['Moderasi', '#', false],
                 ['Petugas BPK/BKSDA', '#', false],
                 ['Admin & Statistik', '#', false],
