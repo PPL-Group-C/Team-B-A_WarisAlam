@@ -27,6 +27,7 @@ class DatabaseSeeder extends Seeder
                 'name' => 'Admin WarisAlam',
                 'password' => 'password',
                 'is_active' => true,
+                'email_verified_at' => now(),
             ]
         );
         if (! $admin->hasRole('admin')) {
@@ -35,7 +36,7 @@ class DatabaseSeeder extends Seeder
 
         User::firstOrCreate(
             ['email' => 'superadmin@warisalam.test'],
-            ['name' => 'Super Admin WarisAlam', 'password' => 'password', 'is_active' => true],
+            ['name' => 'Super Admin WarisAlam', 'password' => 'password', 'is_active' => true, 'email_verified_at' => now()],
         )->assignRole('superadmin');
     }
 }

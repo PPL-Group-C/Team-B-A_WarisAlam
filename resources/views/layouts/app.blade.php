@@ -73,19 +73,14 @@
 </main>
 
 <footer class="mt-12 bg-mint">
-    <div class="mx-auto grid max-w-6xl gap-8 px-6 py-10 text-sm md:grid-cols-[2fr_1fr_1fr]">
+    <div class="mx-auto grid max-w-6xl gap-8 px-6 py-10 text-sm md:grid-cols-[2fr_1fr]">
         <div>
             <p class="mb-2 flex items-center gap-2 text-lg font-bold text-forest"><i data-lucide="landmark" class="h-5 w-5"></i>WarisAlam Nusantara</p>
             <p class="max-w-md text-xs leading-relaxed">Sistem Informasi Terpadu Pemantauan &amp; Pelestarian Cagar Budaya dan Warisan Alam Berbasis Partisipasi Publik. Dirancang untuk mempercepat respon pemulihan kerusakan dan mitigasi ancaman lingkungan cagar budaya Indonesia.</p>
         </div>
         <div>
             <p class="mb-2 text-base font-bold text-forest">Modul Navigasi</p>
-            <ul class="space-y-1 text-xs"><li><a href="{{ route('map.index') }}#site-list-title" class="hover:underline">Katalog Cagar Budaya</a></li><li><a href="{{ route('map.index') }}" class="hover:underline">Peta Kerusakan Spasial</a></li><li>Standar SOP Pelaporan Cepat</li><li>Buku Panduan Relawan</li></ul>
-        </div>
-        <div>
-            <p class="mb-2 text-base font-bold text-forest">Bantuan</p>
-            <p class="text-xs">Pusat Layanan Darurat Cagar:</p>
-            <p class="text-xs font-semibold text-forest">0800-1-WARISAN (Bebas Pulsa)</p>
+            <ul class="space-y-1 text-xs"><li><a href="{{ route('map.index') }}#site-list-title" class="hover:underline">Katalog Cagar Budaya</a></li><li><a href="{{ route('map.index') }}" class="hover:underline">Peta Kerusakan Spasial</a></li></ul>
         </div>
     </div>
     <div class="mx-auto max-w-6xl border-t border-forest/10 px-6 py-4 text-xs">&copy; {{ date('Y') }} WarisAlam &bull; Kolaborasi Pemantauan Budaya &amp; Konservasi Alam Indonesia</div>

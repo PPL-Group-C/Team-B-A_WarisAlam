@@ -17,26 +17,26 @@ class UserForm
         return $schema
             ->components([
                 TextInput::make('name')
-                    ->label('Full Name')
+                    ->label('Nama lengkap')
                     ->required()
                     ->maxLength(255),
 
                 TextInput::make('email')
-                    ->label('Email Address')
+                    ->label('Alamat email')
                     ->email()
                     ->required()
                     ->unique(ignoreRecord: true)
                     ->maxLength(255),
 
                 TextInput::make('password')
-                    ->label('Password')
+                    ->label('Kata sandi')
                     ->password()
                     ->revealable()
                     ->required(fn (string $operation): bool => $operation === 'create')
                     ->dehydrated(fn (?string $state): bool => filled($state)),
 
                 Select::make('roles')
-                    ->label('User Role')
+                    ->label('Peran')
                     ->relationship(
                         name: 'roles',
                         titleAttribute: 'name',
@@ -52,7 +52,7 @@ class UserForm
                     ->required(),
 
                 Select::make('assigned_provinces')
-                    ->label('Assigned Provinces')
+                    ->label('Provinsi tugas')
                     ->multiple()
                     ->options(Provinces::options())
                     ->searchable()
@@ -69,7 +69,7 @@ class UserForm
                     }),
 
                 Toggle::make('is_active')
-                    ->label('Active Account')
+                    ->label('Akun aktif')
                     ->default(true)
                     ->disabled(fn (?User $record): bool => auth()->user()->is($record))
                     ->required(),

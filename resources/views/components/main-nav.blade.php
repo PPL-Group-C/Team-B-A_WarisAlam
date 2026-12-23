@@ -14,6 +14,7 @@
                 ['Adopsi & Check-in', false, false],
                 ['Moderasi', Gate::allows('moderate-reports') ? route('moderation.index') : null, request()->routeIs('moderation.*')],
                 ['Petugas BPK/BKSDA', Gate::allows('handle-agency-reports') ? route('agency.index') : null, request()->routeIs('agency.*')],
+                ['Dana Donasi', Gate::allows('handle-agency-reports') ? route('transparency.index') : null, request()->routeIs('transparency.*')],
                 ['Admin & Statistik', auth()->user()?->isAdmin() ? route('filament.admin.resources.users.index') : null, false],
             ] as [$label, $href, $active])
                 @continue($href === null)
@@ -31,6 +32,9 @@
         {{-- Outside the list, so it stays in the top right corner when the menu wraps. --}}
         <div class="flex shrink-0 gap-6">
             @auth
+                @can('use-citizen-features')
+                    <a href="{{ route('filament.admin.auth.profile') }}" class="block whitespace-nowrap py-3 font-semibold text-[#05452b] hover:underline">Profil</a>
+                @endcan
                 <form method="POST" action="{{ route('logout') }}">
                     @csrf
                     <button type="submit" class="whitespace-nowrap py-3 font-semibold text-red-700 hover:underline">Keluar</button>

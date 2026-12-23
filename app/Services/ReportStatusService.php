@@ -84,6 +84,11 @@ class ReportStatusService
 
             $from = ReportStatus::from($locked->status);
 
+            // Pelapor tidak boleh memutuskan laporannya sendiri, apa pun perannya.
+            if ($from === ReportStatus::Pending && $actor?->getKey() === $locked->user_id) {
+                throw new InvalidStatusTransitionException('Anda tidak bisa memproses laporan Anda sendiri. Minta moderator lain memeriksanya.');
+            }
+
             $locked->forceFill($attributes);
             $locked->status = $to->value;
 

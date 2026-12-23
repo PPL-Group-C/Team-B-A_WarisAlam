@@ -62,6 +62,12 @@ class DamageReport extends Model
         $query->whereIn($query->qualifyColumn('status'), $statuses)->notDuplicate();
     }
 
+    /** Only the owner may continue a report, and only while it is still a draft. */
+    public function isDraftOf(?User $user): bool
+    {
+        return $this->status === 'draft' && $user?->id === $this->user_id;
+    }
+
     public function isOpenTo(?User $viewer): bool
     {
         return self::query()->openTo($viewer)->whereKey($this->id)->exists();
