@@ -2,26 +2,27 @@
 
 namespace Tests\Browser\Concerns;
 
-use Closure;
-use Laravel\Dusk\Browser;
-use Tests\Concerns\CreatesRoleUsers;
-use ReflectionMethod;
 use App\Enums\DamageCategory;
 use App\Enums\ReportStatus;
 use App\Models\DamageReport;
 use App\Models\HeritageSite;
 use App\Models\User;
+use App\Support\ReportPresenter;
+use Closure;
 use Database\Factories\DamageReportFactory;
 use Database\Factories\HeritageSiteFactory;
-use Database\Factories\ReportVerificationFactory;
 use Database\Factories\ReportPhotoFactory;
+use Database\Factories\ReportVerificationFactory;
 use Illuminate\Foundation\Testing\DatabaseTruncation;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Dusk\Browser;
+use ReflectionMethod;
+use Tests\Concerns\CreatesRoleUsers;
 
 /**
- * F08 Moderasi Laporan: data uji untuk test Dusk moderasi.
+ * Moderasi laporan: data uji untuk test Dusk moderasi.
  *
  * Memakai DatabaseTruncation. Test moderasi MENULIS ke
  * database (setujui, tolak, tandai duplikat), jadi wajib dijalankan dengan
@@ -48,6 +49,12 @@ trait ModerationTestData
     protected function tearDownModerationTestData(): void
     {
         Storage::disk('public')->deleteDirectory(self::PHOTO_DIR);
+
+        // Foto bukti penanganan/penyelesaian yang diunggah lewat browser.
+        foreach (Storage::disk('public')->directories('reports') as $dir) {
+            Storage::disk('public')->deleteDirectory($dir.'/progress');
+        }
+        @array_map('unlink', glob(storage_path('app/dusk-uploads/*')) ?: []);
     }
 
     /**
@@ -140,7 +147,7 @@ trait ModerationTestData
             'status' => ReportStatus::Rejected->value,
             'duplicate_of_id' => $parent->id,
             'rejected_as_duplicate' => true,
-            'rejection_reason' => 'Duplikat dari laporan '.\App\Support\ReportPresenter::code($parent->id).'.',
+            'rejection_reason' => 'Duplikat dari laporan '.ReportPresenter::code($parent->id).'.',
         ])->save();
 
         return $child;
@@ -158,6 +165,16 @@ trait ModerationTestData
             'original_name' => $name,
             'exif_valid' => true,
         ]);
+    }
+
+    /** Berkas JPG nyata di disk untuk diunggah lewat input file browser (foto bukti). */
+    protected function evidenceFile(string $name = 'bukti-selesai.jpg'): string
+    {
+        $path = storage_path('app/dusk-uploads/'.$name);
+        @mkdir(dirname($path), 0777, true);
+        file_put_contents($path, $this->sampleJpeg('FOTO BUKTI SELESAI'));
+
+        return $path;
     }
 
     /** Gambar contoh berwarna (bukan kotak hitam) supaya terlihat jelas di screenshot bukti. */

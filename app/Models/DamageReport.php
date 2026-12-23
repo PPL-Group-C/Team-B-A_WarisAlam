@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ConfirmationType;
 use App\Enums\DamageCategory;
 use App\Enums\ReportStatus;
+use App\Support\ReportPresenter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -28,8 +29,8 @@ class DamageReport extends Model
             'is_anonymous' => 'boolean',
             'declaration_accepted_at' => 'datetime',
             'submitted_at' => 'datetime',
-            'moderated_at' => 'datetime', // F08
-            'rejected_as_duplicate' => 'boolean', // F08
+            'moderated_at' => 'datetime', // moderasi
+            'rejected_as_duplicate' => 'boolean', // moderasi
             'forwarded_at' => 'datetime', // PBI-25
         ];
     }
@@ -73,7 +74,7 @@ class DamageReport extends Model
         return self::query()->openTo($viewer)->whereKey($this->id)->exists();
     }
 
-    // ---- F08 Moderasi (Akmal) -------------------------------------------
+    // ---- Moderasi (Akmal) -----------------------------------------------
     // Kolom status sengaja TIDAK di-cast ke ReportStatus karena form laporan
     // masih menulis "draft"/"submitted". Pakai statusEnum() untuk membaca.
 
@@ -126,6 +127,28 @@ class DamageReport extends Model
     {
         $query->whereNull($query->qualifyColumn('duplicate_of_id'))
             ->where($query->qualifyColumn('rejected_as_duplicate'), false);
+    }
+
+    /**
+     * Pencarian dasbor moderasi & instansi: nama situs, atau kode laporan (#REP-0001 / 1).
+     */
+    public function scopeSearch(Builder $query, ?string $term): void
+    {
+        $term = trim((string) $term);
+
+        if ($term === '') {
+            return;
+        }
+
+        $id = ReportPresenter::parseCode($term);
+
+        $query->where(function (Builder $w) use ($term, $id) {
+            $w->whereHas('site', fn (Builder $s) => $s->where('name', 'like', '%'.$term.'%'));
+
+            if ($id !== null) {
+                $w->orWhereKey($id);
+            }
+        });
     }
 
     public function user(): BelongsTo

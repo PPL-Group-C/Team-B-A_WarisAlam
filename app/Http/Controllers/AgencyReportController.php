@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\DamageCategory;
 use App\Enums\ReportStatus;
 use App\Exceptions\InvalidStatusTransitionException;
+use App\Http\Controllers\Concerns\KeepsQueueFilters;
 use App\Http\Requests\AgencyReportFilterRequest;
 use App\Http\Requests\UpdateReportStatusRequest;
 use App\Models\DamageReport;
@@ -14,12 +15,7 @@ use App\Support\ReportPresenter;
 use App\Support\ReportPriority;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Throwable;
 
 /**
  * PBI-26: dasbor petugas instansi. Petugas hanya melihat laporan yang diteruskan
@@ -28,6 +24,8 @@ use Throwable;
  */
 class AgencyReportController extends Controller
 {
+    use KeepsQueueFilters;
+
     /** Parameter filter dasbor yang dipertahankan setelah aksi. */
     private const QUEUE_PARAMS = ['q', 'status', 'province', 'category', 'severity', 'sort'];
 
@@ -86,31 +84,12 @@ class AgencyReportController extends Controller
         $report = $this->regionQuery($provinces)->findOrFail($report->id);
 
         $target = $request->targetStatus();
-        $redirectParams = $this->queueQuery($request) + ['report' => $report->id];
-
-        if (! $statuses->canTransition($report, $target)) {
-            return redirect()->route('agency.index', $redirectParams)
-                ->with('error', InvalidStatusTransitionException::between($report->status, $target)->getMessage());
-        }
-
-        $uploads = $this->storeEvidence($report, $request->evidencePhotos());
+        $redirectParams = $this->returnFilters($request, self::QUEUE_PARAMS) + ['report' => $report->id];
 
         try {
-            DB::transaction(function () use ($statuses, $report, $target, $request, $uploads) {
-                $history = $statuses->transitionWithHistory($report, $target, $request->user(), $request->note());
-
-                if ($uploads !== []) {
-                    $history->photos()->createMany($uploads);
-                }
-            });
+            $statuses->transitionWithEvidence($report, $target, $request->user(), $request->note(), $request->evidencePhotos());
         } catch (InvalidStatusTransitionException $e) {
-            Storage::disk('public')->delete(array_column($uploads, 'path'));
-
             return redirect()->route('agency.index', $redirectParams)->with('error', $e->getMessage());
-        } catch (Throwable $e) {
-            Storage::disk('public')->delete(array_column($uploads, 'path'));
-
-            throw $e;
         }
 
         $code = ReportPresenter::code($report->id);
@@ -119,21 +98,6 @@ class AgencyReportController extends Controller
             : "Laporan {$code} diperbarui menjadi Dalam Penanganan.";
 
         return redirect()->route('agency.index', $redirectParams)->with('success', $message);
-    }
-
-    /**
-     * Simpan foto bukti ke disk publik.
-     *
-     * @param  list<UploadedFile>  $files
-     * @return list<array{path: string, original_name: string, size_kb: int}>
-     */
-    private function storeEvidence(DamageReport $report, array $files): array
-    {
-        return array_map(fn (UploadedFile $file) => [
-            'path' => $file->store("reports/{$report->id}/progress", 'public'),
-            'original_name' => $file->getClientOriginalName(),
-            'size_kb' => (int) ceil($file->getSize() / 1024),
-        ], $files);
     }
 
     /**
@@ -191,18 +155,7 @@ class AgencyReportController extends Controller
             ->when($filters['province'] ?? null, fn (Builder $q, $province) => $this->whereProvinceIn($q, [$province]))
             ->when($filters['category'] ?? null, fn (Builder $q, $category) => $q->where('category', $category))
             ->when($filters['severity'] ?? null, fn (Builder $q, $severity) => $q->where('severity', $severity))
-            ->when(filled($filters['q'] ?? null), function (Builder $q) use ($filters) {
-                $term = trim($filters['q']);
-                $id = ReportPresenter::parseCode($term);
-
-                $q->where(function (Builder $w) use ($term, $id) {
-                    $w->whereHas('site', fn (Builder $s) => $s->where('name', 'like', '%'.$term.'%'));
-
-                    if ($id !== null) {
-                        $w->orWhereKey($id);
-                    }
-                });
-            })
+            ->search($filters['q'] ?? null)
             ->when($filters['sort'] === 'priority', fn (Builder $q) => ReportPriority::orderByScore($q))
             ->when($filters['sort'] === 'newest', fn (Builder $q) => $q->orderByDesc('forwarded_at'))
             ->when($filters['sort'] === 'severity', fn (Builder $q) => $q->orderByDesc('severity'))
@@ -246,15 +199,5 @@ class AgencyReportController extends Controller
                 ->filter(fn ($r) => ReportPriority::level((int) $r->priority_score) === ReportPriority::HIGH)
                 ->count(),
         ];
-    }
-
-    private function queueQuery(Request $request): array
-    {
-        parse_str((string) $request->input('return_query', ''), $query);
-
-        return array_filter(
-            array_intersect_key($query, array_flip(self::QUEUE_PARAMS)),
-            fn ($v) => is_string($v) && $v !== '',
-        );
     }
 }

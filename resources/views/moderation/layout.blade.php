@@ -20,7 +20,7 @@
     <script>
         tailwind.config = {
             theme: { extend: {
-                // Palet dari Figma "WARIS ALAM" (frame Moderasi F08).
+                // Palet dari Figma "WARIS ALAM" (frame Moderasi).
                 colors: {
                     forest: { DEFAULT: '#04442d', 700: '#0a5a38' },
                     mint: { DEFAULT: '#e8f7ec', 100: '#e2f2e7', 200: '#ddece1' },

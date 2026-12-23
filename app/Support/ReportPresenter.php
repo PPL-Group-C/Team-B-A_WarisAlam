@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Helper tampilan laporan untuk halaman moderasi (F08).
+ * Helper tampilan laporan untuk halaman moderasi.
  */
 final class ReportPresenter
 {

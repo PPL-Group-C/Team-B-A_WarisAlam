@@ -1,7 +1,8 @@
 @php
     use App\Support\ReportPresenter;
 
-    $isPending = $selectedStatus === \App\Enums\ReportStatus::Pending;
+    // Laporan milik moderator sendiri tidak bisa ditandai duplikat olehnya.
+    $isPending = $selectedStatus === \App\Enums\ReportStatus::Pending && ! ($isOwnReport ?? false);
     $nearest = $candidates->first();
     $candidateIds = $candidates->pluck('report.id')->all();
     // Kandidat terdekat ditampilkan paling atas, lalu laporan lain di situs yang sama.

@@ -3,7 +3,6 @@
 namespace Tests\Browser;
 
 use App\Models\User;
-use Illuminate\Support\Facades\Storage;
 use Laravel\Dusk\Browser;
 use Tests\Browser\Concerns\ModerationTestData;
 use Tests\Browser\Pages\AgencyPage;
@@ -35,21 +34,6 @@ class PBI27_UpdateReportStatusTest extends DuskTestCase
         return $this->userWithRole('instansi', ['name' => 'Dewi Petugas BPK'], ['Jawa Tengah']);
     }
 
-    /** Foto bukti asli di disk untuk diunggah lewat input file. */
-    private function evidenceFile(string $name = 'bukti-selesai.jpg'): string
-    {
-        $path = storage_path('app/dusk-uploads/'.$name);
-        @mkdir(dirname($path), 0777, true);
-
-        $image = imagecreatetruecolor(800, 600);
-        imagefill($image, 0, 0, imagecolorallocate($image, 30, 120, 80));
-        imagestring($image, 5, 290, 290, 'FOTO BUKTI SELESAI', imagecolorallocate($image, 255, 255, 255));
-        imagejpeg($image, $path, 85);
-        imagedestroy($image);
-
-        return $path;
-    }
-
     /** Isi catatan, klik tombol aksi, lalu konfirmasi di modal. */
     private function submitStatus(Browser $browser, string $note, string $button): Browser
     {
@@ -64,18 +48,6 @@ class PBI27_UpdateReportStatusTest extends DuskTestCase
     private function screenshotName(string $step): string
     {
         return 'evidence/'.class_basename(static::class).'-'.$this->name().'-'.$step;
-    }
-
-    protected function tearDown(): void
-    {
-        foreach (Storage::disk('public')->directories('reports') as $dir) {
-            if (Storage::disk('public')->exists($dir.'/progress')) {
-                Storage::disk('public')->deleteDirectory($dir.'/progress');
-            }
-        }
-        @array_map('unlink', glob(storage_path('app/dusk-uploads/*')) ?: []);
-
-        parent::tearDown();
     }
 
     /** TC.Instansi.008 */
