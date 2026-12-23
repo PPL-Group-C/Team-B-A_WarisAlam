@@ -42,7 +42,7 @@ class SitesTable
             ])
             ->recordActions([
                 Action::make('open')->label('Lihat')->url(fn (HeritageSite $record) => route('sites.show', $record))->openUrlInNewTab(),
-                EditAction::make()->label('Edit'),
+                EditAction::make()->label('Ubah'),
             ]);
     }
 }
