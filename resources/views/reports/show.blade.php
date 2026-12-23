@@ -46,6 +46,11 @@
         </p>
     </header>
 
+    @if ($isOwner && $report->status === 'draft')
+        <a href="{{ route('reports.edit', $report) }}"
+           class="inline-block rounded-lg bg-forest px-5 py-3 text-sm font-semibold text-white hover:bg-forest-700">Lanjutkan Draf</a>
+    @endif
+
     @includeWhen($isOwner, 'reports.partials.timeline')
 
     @if ($report->photos->isNotEmpty())

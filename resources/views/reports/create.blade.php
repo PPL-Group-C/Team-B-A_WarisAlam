@@ -9,11 +9,17 @@
 @endpush
 
 @section('content')
-<form method="POST" action="{{ route('reports.store') }}" enctype="multipart/form-data"
+<form method="POST" action="{{ $draft ? route('reports.update', $draft) : route('reports.store') }}" enctype="multipart/form-data"
       x-data="reportForm(@js($initial))"
       @keydown.enter="if ($event.target.tagName === 'INPUT') $event.preventDefault()"
       class="space-y-8">
     @csrf
+    @if ($draft)
+        @method('PUT')
+    @endif
+    <template x-for="id in removed" :key="id">
+        <input type="hidden" name="remove_photos[]" :value="id">
+    </template>
         <input type="hidden" name="latitude" :value="lat">
         <input type="hidden" name="longitude" :value="lng">
         <input type="hidden" name="gps_accuracy_m" :value="accuracy">
@@ -284,7 +290,14 @@ document.addEventListener('alpine:init', () => {
             siteQuery: '', siteOpen: false,
             lat: old.latitude ?? '', lng: old.longitude ?? '', accuracy: old.gps_accuracy_m ?? '',
             gpsState: 'idle', basemap: 'sat', locationSource: old.location_source ?? '',
-            photos: [], photoError: '', dragging: false,
+            // Photos already saved on the draft have an id and no file.
+            photos: cfg.savedPhotos.filter(p => !p.removed).map(p => ({
+                key: `saved-${p.id}`, id: p.id, url: p.url, name: p.name,
+                bytes: p.bytes, size: (p.bytes / 1048576).toFixed(1), takenAt: p.taken_at ?? '',
+                gps: p.latitude === null ? null : { latitude: Number(p.latitude), longitude: Number(p.longitude) },
+            })),
+            removed: cfg.savedPhotos.filter(p => p.removed).map(p => p.id),
+            photoError: '', dragging: false,
             category: old.category ?? '',
             severity: Number(old.severity ?? 3),
             description: old.description ?? '',
@@ -347,6 +360,7 @@ document.addEventListener('alpine:init', () => {
                 if (this.lat !== '') marker.addTo(map);
 
                 map.on('click', e => this.setPin(e.latlng.lat, e.latlng.lng, null, 'manual'));
+                if (this.locationSource) this.gpsState = this.locationSource === 'gps' ? 'ok' : this.locationSource;
                 marker.on('dragend', () => { const p = marker.getLatLng(); this.setPin(p.lat, p.lng, null, 'manual'); });
 
                 this.$watch('basemap', v => {
@@ -414,14 +428,16 @@ document.addEventListener('alpine:init', () => {
                 this.syncInput();
             },
             removePhoto(i) {
-                URL.revokeObjectURL(this.photos[i].url);
+                const photo = this.photos[i];
+                if (photo.id) this.removed.push(photo.id);
+                else URL.revokeObjectURL(photo.url);
                 this.photos.splice(i, 1);
                 this.syncInput();
             },
             // Keep the real <input type="file"> in sync so the browser submits exactly these files.
             syncInput() {
                 const dt = new DataTransfer();
-                this.photos.forEach(p => dt.items.add(Alpine.raw(p).file));
+                this.photos.filter(p => !p.id).forEach(p => dt.items.add(Alpine.raw(p).file));
                 this.$refs.picker.files = dt.files;
             },
             // Advisory only: the server re-validates EXIF on submit.

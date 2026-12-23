@@ -86,4 +86,34 @@ class ReportFormTest extends DuskTestCase
 
         $this->assertDatabaseHas('damage_reports', ['status' => 'draft']);
     }
+
+    public function test_reporter_continues_a_draft_and_submits_it(): void
+    {
+        $this->site();
+        $user = $this->reporter();
+
+        $this->browse(function (Browser $browser) use ($user) {
+            $browser->loginAs($user)->visit('/laporan/baru');
+            $this->chooseSite($browser);
+            $this->attachPhoto($browser);
+            $browser->type('description', 'Ditemukan coretan spidol permanen pada relief bagian selatan.')
+                ->click('button[name="intent"][value="draft"]')
+                ->waitForText('Draf laporan tersimpan.');
+
+            // Leave the form, then come back through "Laporan Saya".
+            $browser->visit('/laporan/saya')
+                ->clickLink('Lanjutkan Draf')
+                ->waitForText('1 / 5 FOTO TERUNGGAH')
+                ->assertInputValue('description', 'Ditemukan coretan spidol permanen pada relief bagian selatan.')
+                ->assertInputValue('#site-search', 'Candi Prambanan (Kompleks Percandian Roro Jonggrang, Sleman)')
+                ->click('label:has(input[value="vandalism"])')
+                ->check('declaration');
+
+            $this->submit($browser)->waitForText('Laporan terkirim dan menunggu verifikasi BPK.');
+        });
+
+        $this->assertDatabaseCount('damage_reports', 1);
+        $this->assertDatabaseCount('report_photos', 1);
+        $this->assertDatabaseHas('damage_reports', ['user_id' => $user->id, 'status' => 'pending']);
+    }
 }
