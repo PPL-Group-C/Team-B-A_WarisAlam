@@ -65,8 +65,8 @@ class LoginTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($admin) {
             $browser->loginAs($admin)
                 ->visit('/admin/users')
-                ->waitForText('Tata Kelola Akun', 10)
-                ->assertSee('Tata Kelola Akun');
+                ->waitForText('Tambah akun, atur peran', 10)
+                ->assertSee('Tambah akun, atur peran');
         });
     }
 }

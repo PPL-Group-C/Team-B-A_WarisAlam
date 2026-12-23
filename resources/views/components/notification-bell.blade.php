@@ -1,9 +1,9 @@
-{{-- PBI-34: used by layouts/app and moderation/layout, inside @auth. --}}
+{{-- PBI-34: used by the site header, inside @auth. --}}
 @php($unread = auth()->user()->unreadNotifications()->count())
-<a href="{{ route('notifications.index') }}" class="relative grid h-9 w-9 shrink-0 place-items-center rounded-full text-forest hover:bg-mint"
+<a href="{{ route('notifications.index') }}" class="wa-icon-btn" title="Notifikasi"
    aria-label="Notifikasi{{ $unread ? ", {$unread} belum dibaca" : '' }}">
-    <i data-lucide="bell" class="h-5 w-5"></i>
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0"/></svg>
     @if ($unread)
-        <span class="absolute -right-0.5 -top-0.5 grid h-4 min-w-4 place-items-center rounded-full bg-red-700 px-1 text-[10px] font-bold text-white" data-testid="unread-count">{{ $unread > 99 ? '99+' : $unread }}</span>
+        <span class="wa-count" data-testid="unread-count">{{ $unread > 99 ? '99+' : $unread }}</span>
     @endif
 </a>

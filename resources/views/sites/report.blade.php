@@ -12,7 +12,7 @@
 @section('content')
 <nav aria-label="Jejak halaman" class="mb-4 text-xs">
     <ol class="flex flex-wrap items-center gap-1.5">
-        <li><a href="{{ url('/map') }}" class="text-forest hover:underline">Jelajahi Peta</a></li>
+        <li><a href="{{ url('/map') }}" class="text-forest hover:underline">Peta Situs</a></li>
         <li aria-hidden="true">/</li>
         <li><a href="{{ route('sites.show', $site) }}" class="text-forest hover:underline">{{ $site->name }}</a></li>
         <li aria-hidden="true">/</li>
@@ -22,8 +22,8 @@
 
 <header class="mb-6 flex flex-wrap items-start justify-between gap-4">
     <div>
-        <p class="text-xs font-semibold uppercase tracking-wide text-forest">Rekam Jejak Kasus Publik</p>
-        <h1 class="mt-1 text-2xl font-bold text-forest">Kasus {{ $code }}</h1>
+        <p class="text-xs font-semibold text-forest">Rekam Jejak Kasus Publik</p>
+        <h1 class="wa-title mt-1">Kasus {{ $code }}</h1>
         <p class="mt-1 text-sm">{{ $site->name }}</p>
     </div>
     @if ($reportStatus)
@@ -38,15 +38,15 @@
             <div class="rounded-2xl bg-white p-5 text-sm shadow-sm">
                 <dl class="mb-4 grid gap-3 sm:grid-cols-3">
                     <div>
-                        <dt class="text-xs font-semibold uppercase tracking-wide text-forest">Kategori</dt>
+                        <dt class="text-xs font-semibold text-forest">Kategori</dt>
                         <dd>{{ $report->category?->label() ?? '-' }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs font-semibold uppercase tracking-wide text-forest">Tingkat Kerusakan</dt>
+                        <dt class="text-xs font-semibold text-forest">Tingkat Kerusakan</dt>
                         <dd>{{ ReportPresenter::severityLabel($report->severity) }}</dd>
                     </div>
                     <div>
-                        <dt class="text-xs font-semibold uppercase tracking-wide text-forest">Pelapor</dt>
+                        <dt class="text-xs font-semibold text-forest">Pelapor</dt>
                         <dd>{{ $reporter }}</dd>
                     </div>
                 </dl>
@@ -72,8 +72,8 @@
 
     {{-- Timeline penanganan --}}
     <aside>
-        <section aria-labelledby="timeline-title" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-forest/10">
-            <h2 id="timeline-title" class="mb-4 flex items-center gap-2 text-sm font-semibold text-forest">
+        <section aria-labelledby="timeline-title" class="wa-card">
+            <h2 id="timeline-title" class="mb-4 wa-h2 flex items-center gap-2">
                 <i data-lucide="git-commit-vertical" class="h-4 w-4"></i>Riwayat Penanganan
             </h2>
             <ol class="relative space-y-5 border-l-2 border-mint-200 pl-5" data-testid="case-timeline">
@@ -99,7 +99,7 @@
 
         <a href="{{ route('sites.show', $site) }}#riwayat-laporan"
            class="mt-4 flex items-center justify-center gap-2 rounded-lg border border-forest/30 px-4 py-2.5 text-sm font-semibold text-forest hover:bg-mint">
-            <i data-lucide="arrow-left" class="h-4 w-4"></i>Kembali ke detail situs
+            Kembali ke detail situs
         </a>
     </aside>
 </div>

@@ -10,13 +10,6 @@
             margin-bottom: 24px;
         }
 
-        .waris-users-header small {
-            color: #065f46;
-            font-size: 12px;
-            font-weight: 600;
-            letter-spacing: .1em;
-        }
-
         .waris-users-header h1 {
             margin: 6px 0;
             color: #111827;
@@ -26,8 +19,8 @@
         }
 
         .waris-users-header p {
-            color: #6b7280;
-            font-size: 14px;
+            color: #55645b;
+            font-size: 15px;
         }
 
         .waris-users .fi-tabs {
@@ -54,10 +47,8 @@
         .waris-users .fi-ta-header-cell {
             background: var(--waris-light);
             color: #315b48;
-            font-size: 11px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .04em;
+            font-size: 13px;
+            font-weight: 600;
         }
 
         .waris-users .fi-ta-row:hover {
@@ -74,19 +65,6 @@
             padding: 12px 18px;
         }
 
-        .waris-users .waris-add-button {
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-            background: var(--waris-dark);
-            color: white;
-            padding: 11px 18px;
-            border-radius: 9px;
-            font-size: 13px;
-            font-weight: 600;
-            text-decoration: none;
-        }
-    
         .waris-users .fi-tabs {
             justify-content: flex-start;
             margin-left: 0;
@@ -100,22 +78,18 @@
     <div class="waris-users">
         <div class="waris-users-header">
             <div>
-                <small>WARIS ALAM / ADMINISTRASI</small>
+                <h1>Pengguna</h1>
 
-                <h1>Tata Kelola Akun & Penugasan Yurisdiksi</h1>
-
-                <p>
-                    Manajemen hak akses, penugasan wilayah Balai Pelestarian Kebudayaan (BPK) & Balai KSDA.
-                </p>
+                <p>Tambah akun, atur peran, dan tentukan provinsi tugas petugas instansi.</p>
                 @unless (auth()->user()?->hasRole('superadmin'))
-                    <p class="mt-2 text-sm font-medium text-amber-700">
+                    <p >
                         Pengangkatan pengguna menjadi admin harus dilakukan oleh superadmin.
                     </p>
                 @endunless
             </div>
 
             <a href="{{ \App\Filament\Resources\Users\UserResource::getUrl('create') }}"
-               class="waris-add-button">+ Tambah Pengguna Baru</a>
+               class="wa-btn">Tambah Pengguna Baru</a>
         </div>
 
         {{ $this->content }}

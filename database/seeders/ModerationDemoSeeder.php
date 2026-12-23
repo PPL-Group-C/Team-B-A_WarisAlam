@@ -154,7 +154,7 @@ class ModerationDemoSeeder extends Seeder
     {
         for ($n = 1; $n <= $count; $n++) {
             $path = "reports/demo/report-{$report->id}-{$n}.jpg";
-            $bytes = $this->placeholderJpeg($seed * 7 + $n, "#REP-{$report->id} • Foto {$n}");
+            $bytes = $this->placeholderJpeg($seed * 7 + $n, "#REP-{$report->id} Foto {$n}");
             Storage::disk('public')->put($path, $bytes);
 
             $takenAt = $submittedAt->copy()->subMinutes(5 + $seed * 3 + $n);

@@ -16,35 +16,35 @@
     ];
 @endphp
 
-<div class="space-y-6">
-    <section class="rounded-2xl bg-mint p-6">
-        <p class="text-sm">Poin Reputasi Saya</p>
+<div class="mx-auto max-w-3xl space-y-6">
+    <section class="wa-card">
+        <h1 class="wa-lead mt-0">Poin Reputasi Saya</h1>
         <p class="mt-1 text-4xl font-bold text-forest">{{ number_format($score) }} Poin</p>
         <p class="mt-1 inline-block rounded-full bg-forest px-3 py-1 text-xs font-semibold text-white">{{ $tier }}</p>
 
         @if ($next)
             <div class="mt-4">
-                <div class="h-2 rounded-full bg-white">
+                <div class="h-2 rounded-full bg-mint-200">
                     <div class="h-2 rounded-full bg-forest" style="width: {{ $next['percent'] }}%"></div>
                 </div>
-                <p class="mt-1.5 text-xs">{{ $next['remaining'] }} poin lagi menuju {{ $next['label'] }}</p>
+                <p class="wa-meta mt-1.5">{{ $next['remaining'] }} poin lagi menuju {{ $next['label'] }}</p>
             </div>
         @else
-            <p class="mt-3 text-xs">Anda sudah berada di tingkat tertinggi.</p>
+            <p class="wa-meta mt-3">Anda sudah berada di tingkat tertinggi.</p>
         @endif
     </section>
 
     <section>
-        <h2 class="mb-3 text-lg font-semibold text-forest">Riwayat Poin</h2>
+        <h2 class="mb-3 wa-h2">Riwayat Poin</h2>
 
         @forelse ($events as $e)
             <a href="{{ route('reports.show', $e->damage_report_id) }}"
-               class="mb-2 flex items-center justify-between gap-3 rounded-xl bg-mint px-4 py-3 text-sm hover:bg-mint-200">
+               class="wa-card mb-2 flex items-center justify-between gap-3">
                 <span>
                     <span class="block font-semibold">{{ $e->reason }}</span>
-                    <span class="block text-xs">
-                        Laporan #{{ $e->damage_report_id }} &bull; {{ $e->report?->site?->name }}
-                        &bull; {{ $e->updated_at->format('d/m/Y H:i') }}
+                    <span class="wa-meta block">
+                        Laporan #{{ $e->damage_report_id }}, {{ $e->report?->site?->name }}<br>
+                        {{ $e->updated_at->format('d/m/Y H:i') }}
                     </span>
                 </span>
                 <span class="shrink-0 text-base font-bold {{ $e->points >= 0 ? 'text-forest' : 'text-red-700' }}">
@@ -52,14 +52,14 @@
                 </span>
             </a>
         @empty
-            <p class="rounded-xl bg-mint px-4 py-3 text-sm">Belum ada riwayat poin.</p>
+            <p class="wa-empty">Belum ada riwayat poin.</p>
         @endforelse
 
         {{ $events->links() }}
     </section>
 
-    <section class="rounded-2xl bg-mint p-6">
-        <h2 class="mb-2 text-lg font-semibold text-forest">Cara Poin Dihitung</h2>
+    <section class="wa-card">
+        <h2 class="mb-2 wa-h2">Cara Poin Dihitung</h2>
         <ul class="space-y-1 text-sm">
             @foreach ($rules as [$outcome, $pts, $label])
                 <li class="flex justify-between gap-3">
@@ -68,7 +68,7 @@
                 </li>
             @endforeach
         </ul>
-        <p class="mt-3 text-xs">Jika keputusan berubah, poin laporan tersebut ikut berubah. Poin tidak pernah ditumpuk dua kali untuk laporan yang sama.</p>
+        <p class="wa-meta mt-3">Jika keputusan berubah, poin laporan tersebut ikut berubah. Poin tidak pernah ditumpuk dua kali untuk laporan yang sama.</p>
     </section>
 </div>
 @endsection

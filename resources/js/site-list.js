@@ -25,9 +25,9 @@ function cardHtml(site, distance) {
                 <span class="site-card__badge">${escapeHtml(site.category ?? TYPE_LABELS[site.type])}</span>
                 ${distance === null ? '' : `<span class="site-card__distance">${formatDistance(distance)}</span>`}
             </span>
-            <span class="site-card__status">${style.label} &bull; Skor ${score}</span>
+            <span class="site-card__status">${style.label}, Skor ${score}</span>
             <span class="site-card__name">${escapeHtml(site.name)}</span>
-            <span class="site-card__meta">${escapeHtml(TYPE_LABELS[site.type] ?? site.type)} &middot; ${location}</span>
+            <span class="site-card__meta">${escapeHtml(TYPE_LABELS[site.type] ?? site.type)}, ${location}</span>
         </button>
     `;
 }

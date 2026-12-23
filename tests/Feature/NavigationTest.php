@@ -6,6 +6,7 @@ use App\Models\User;
 use Database\Factories\HeritageSiteFactory;
 use Filament\Auth\Pages\Login;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Livewire\Livewire;
 use Tests\Concerns\CreatesRoleUsers;
 use Tests\TestCase;
@@ -69,6 +70,13 @@ class NavigationTest extends TestCase
             foreach ($menus[0] as $link) {
                 $this->get($link)->assertOk();
             }
+        }
+    }
+
+    public function test_pages_use_words_instead_of_arrows_and_dots(): void
+    {
+        foreach (File::allFiles([resource_path('views'), resource_path('js'), lang_path()]) as $file) {
+            $this->assertDoesNotMatchRegularExpression('/[→←•·«»]|&(rarr|larr|bull|middot|laquo|raquo);/u', $file->getContents(), $file->getRelativePathname());
         }
     }
 

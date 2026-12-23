@@ -10,7 +10,7 @@
 @endphp
 
 @if ($targetStatus)
-    <section class="rounded-xl border border-forest/15 bg-mint/40 p-4 sm:p-5"
+    <section class="rounded-xl border-2 border-forest p-4 sm:p-5"
              aria-labelledby="agency-status-title"
              x-data="{
                 note: @js(old('note', '')),
@@ -30,7 +30,7 @@
                     <i data-lucide="clipboard-check" class="h-5 w-5"></i> Perbarui Status Laporan
                 </h3>
                 <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold {{ $targetStatus->badgeClasses() }}" data-testid="next-status-badge">
-                    {{ $currentStatus?->label() ?? '-' }} → {{ $targetStatus->label() }}
+                    {{ $currentStatus?->label() ?? '-' }} menjadi {{ $targetStatus->label() }}
                 </span>
             </div>
 
@@ -47,7 +47,7 @@
             @enderror
 
             <div class="mt-4">
-                <label for="agency_note" class="mb-1 block text-[13px] font-bold text-ink">
+                <label for="agency_note" class="mb-1 block text-sm font-bold text-ink">
                     Catatan Tindak Lanjut <span class="text-danger">*</span>
                 </label>
                 <textarea id="agency_note"
@@ -57,7 +57,7 @@
                           x-model="note"
                           placeholder="{{ $isResolving ? 'Contoh: pembersihan coretan telah selesai dilakukan oleh tim konservasi BPK.' : 'Contoh: tim lapangan telah dijadwalkan untuk inspeksi dan pengamanan awal situs.' }}"
                           aria-describedby="agency_note_public"
-                          class="w-full rounded-xl border border-forest/15 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-forest">{{ old('note') }}</textarea>
+                          class="wa-field">{{ old('note') }}</textarea>
                 <p id="agency_note_public" data-testid="note-public-hint" class="mt-1 text-xs text-ink-muted">
                     Catatan ini akan tampil di halaman publik laporan. Jangan isi informasi internal.
                 </p>
@@ -69,7 +69,7 @@
             </div>
 
             <div class="mt-4">
-                <label for="evidence_photos" class="mb-1 block text-[13px] font-bold text-ink">
+                <label for="evidence_photos" class="mb-1 block text-sm font-bold text-ink">
                     Foto Bukti {{ $isResolving ? 'Penyelesaian' : 'Penanganan' }}
                     @if ($isResolving)
                         <span class="text-danger">*</span>
@@ -88,7 +88,7 @@
                     Format JPG atau PNG, maksimal 5 foto, masing-masing maksimal 10 MB.
                 </p>
                 <template x-if="files.length > 0">
-                    <ul class="mt-2 flex flex-wrap gap-1.5 text-[11px]" data-testid="selected-evidence-files">
+                    <ul class="mt-2 flex flex-wrap gap-1.5 text-xs" data-testid="selected-evidence-files">
                         <template x-for="(name, index) in files" :key="index + '-' + name">
                             <li class="rounded-full bg-white px-2.5 py-0.5 font-medium text-forest ring-1 ring-forest/15" x-text="name"></li>
                         </template>
@@ -106,7 +106,7 @@
                 <button type="button"
                         @click="confirmOpen = true"
                         data-action="update-status"
-                        class="inline-flex items-center gap-2 rounded-lg bg-forest px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-forest-700">
+                        class="wa-btn">
                     <i data-lucide="{{ $isResolving ? 'check-check' : 'hammer' }}" class="h-4 w-4"></i>
                     {{ $isResolving ? 'Tandai Selesai' : 'Tandai Dalam Penanganan' }}
                 </button>
@@ -117,7 +117,7 @@
                  x-show="confirmOpen"
                  x-transition.opacity
                  @keydown.escape.window="confirmOpen = false"
-                 class="fixed inset-0 z-40 grid place-items-center bg-black/50 p-4"
+                 class="fixed inset-0 z-[2000] grid place-items-center bg-black/50 p-4"
                  role="dialog"
                  aria-modal="true"
                  aria-labelledby="agency-status-confirm-title"
