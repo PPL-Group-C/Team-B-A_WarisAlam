@@ -43,16 +43,16 @@ class NavigationTest extends TestCase
     {
         $moderation = 'href="'.route('moderation.index').'"';
         $agency = 'href="'.route('agency.index').'"';
-        $admin = 'href="'.route('filament.admin.resources.users.index').'"';
+        $statistics = 'href="'.route('filament.admin.pages.dashboard').'"';
 
         $this->actingAs($this->userWithRole('moderator'))->get('/')
-            ->assertSee($moderation, false)->assertDontSee($agency, false)->assertDontSee($admin, false);
+            ->assertSee($moderation, false)->assertDontSee($agency, false)->assertDontSee($statistics, false);
 
         $this->actingAs($this->userWithRole('instansi'))->get('/')
-            ->assertSee($agency, false)->assertDontSee($moderation, false)->assertDontSee($admin, false);
+            ->assertSee($agency, false)->assertSee($statistics, false)->assertDontSee($moderation, false);
 
         $this->actingAs($this->userWithRole('admin'))->get('/')
-            ->assertSee($moderation, false)->assertSee($agency, false)->assertSee($admin, false);
+            ->assertSee($moderation, false)->assertSee($agency, false)->assertSee($statistics, false);
     }
 
     public function test_every_page_has_the_same_menu_without_dead_or_forbidden_links(): void

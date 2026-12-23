@@ -42,7 +42,7 @@ class SuperadminTest extends TestCase
         $this->get('/admin/users')->assertOk();
         $this->get('/moderasi')->assertOk();
         $this->get('/instansi')->assertOk()->assertSee('Wilayah: Semua provinsi');
-        $this->get('/')->assertSee('href="'.route('filament.admin.resources.users.index').'"', false);
+        $this->get('/')->assertSee('href="'.route('filament.admin.pages.dashboard').'"', false);
     }
 
     public function test_user_list_treats_an_account_without_a_role_as_a_citizen(): void

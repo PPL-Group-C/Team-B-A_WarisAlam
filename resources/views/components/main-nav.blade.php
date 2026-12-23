@@ -15,7 +15,7 @@
                 ['Moderasi', Gate::allows('moderate-reports') ? route('moderation.index') : null, request()->routeIs('moderation.*')],
                 ['Petugas BPK/BKSDA', Gate::allows('handle-agency-reports') ? route('agency.index') : null, request()->routeIs('agency.*')],
                 ['Dana Donasi', Gate::allows('handle-agency-reports') ? route('transparency.index') : null, request()->routeIs('transparency.*')],
-                ['Admin & Statistik', auth()->user()?->isAdmin() ? route('filament.admin.resources.users.index') : null, false],
+                ['Admin & Statistik', Gate::allows('view-report-statistics') ? route('filament.admin.pages.dashboard') : null, false],
             ] as [$label, $href, $active])
                 @continue($href === null)
                 <li>
