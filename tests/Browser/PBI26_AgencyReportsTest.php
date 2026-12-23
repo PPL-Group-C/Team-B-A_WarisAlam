@@ -118,7 +118,7 @@ class PBI26_AgencyReportsTest extends DuskTestCase
                 ->press('Tutup')
                 ->waitUntilMissing('@lightbox');
 
-            // Laporan provinsi lain tidak dapat dibuka langsung lewat URL.
+            // Laporan provinsi lain tidak dapat dibuka langsung lewat URL (halaman 404).
             $browser->visit('/instansi?report='.$other->id)
                 ->assertSee('Halaman tidak ditemukan');
         });
