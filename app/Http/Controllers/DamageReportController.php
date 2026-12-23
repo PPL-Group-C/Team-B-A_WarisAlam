@@ -8,11 +8,14 @@ use App\Http\Requests\StoreDamageReportRequest;
 use App\Http\Resources\DamageReportResource;
 use App\Models\DamageReport;
 use App\Models\HeritageSite;
+use App\Models\User;
 use App\Support\ExifReader;
 use App\Support\PhotoMetadata;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+use RuntimeException;
 
 class DamageReportController extends Controller
 {
@@ -125,8 +128,9 @@ class DamageReportController extends Controller
         if ($request->wantsJson()) {
             return new DamageReportResource($report);
         }
+
         // from here
-               return view('reports.show', $this->detailData($report, $isOpen, $user));
+        return view('reports.show', $this->detailData($report, $isOpen, $user));
     }
 
     /** Data for the detail page: the report, the viewer's own vote and the latest comments. */
@@ -138,8 +142,7 @@ class DamageReportController extends Controller
             'myVote' => $user ? $report->verifications()->where('user_id', $user->id)->first() : null,
             'comments' => $report->verifications()->whereNotNull('comment')->latest()->limit(10)->get(),
         ];
-    } //Todo: Refactor
-    
+    } // Todo: Refactor
 
     public function store(StoreDamageReportRequest $request)
     {
@@ -207,8 +210,18 @@ class DamageReportController extends Controller
             $sizeKb = (int) ceil($file->getSize() / 1024);
             $exif = ExifReader::read($file);
 
+            // The checks need the hidden GPS data; the public file must not reveal it.
+            try {
+                $photo = PhotoMetadata::strip($file->getContent());
+            } catch (RuntimeException) {
+                throw ValidationException::withMessages(['photos' => "Foto {$file->getClientOriginalName()} rusak. Pilih foto lain."]);
+            }
+
+            $path = "reports/{$report->id}/{$file->hashName()}";
+            Storage::disk('public')->put($path, $photo);
+
             $report->photos()->create([
-                'path' => $file->store("reports/{$report->id}", 'public'),
+                'path' => $path,
                 'original_name' => $file->getClientOriginalName(),
                 'size_kb' => $sizeKb,
                 'exif_valid' => $this->matchesPin($report, $exif['lat'], $exif['lng']),
@@ -233,6 +246,6 @@ class DamageReportController extends Controller
         // A draft stays open, so saving again updates it instead of creating a copy.
         return $request->isDraft()
             ? redirect()->route('reports.edit', $report)->with('status', 'Draf laporan tersimpan.')
-            : redirect()->route('reports.create')->with('status', 'Laporan terkirim dan menunggu verifikasi BPK.');
+            : redirect()->route('reports.create')->with('status', 'Laporan terkirim dan menunggu verifikasi moderator.');
     }
 }
