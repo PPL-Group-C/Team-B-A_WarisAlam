@@ -109,7 +109,7 @@ class ReportFormTest extends DuskTestCase
                 ->click('label:has(input[value="vandalism"])')
                 ->check('declaration');
 
-            $this->submit($browser)->waitForText('Laporan terkirim dan menunggu verifikasi BPK.');
+            $this->submit($browser)->waitForText('Laporan terkirim dan menunggu verifikasi moderator.');
         });
 
         $this->assertDatabaseCount('damage_reports', 1);
