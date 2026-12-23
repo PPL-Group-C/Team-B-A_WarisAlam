@@ -61,7 +61,7 @@ class NavigationTest extends TestCase
         $pages = ['/', '/map', '/laporan', '/laporan/baru', '/poin', "/sites/{$site->id}"];
 
         foreach (['moderator' => '/moderasi', 'instansi' => '/instansi'] as $role => $staffPage) {
-            $this->actingAs($this->userWithRole($role));
+            $this->actingAs($this->userWithRole($role, ['is_active' => true]));
 
             $menus = array_map(fn (string $page) => $this->menuLinks($page), [...$pages, $staffPage]);
             $this->assertCount(1, array_unique($menus, SORT_REGULAR), "The menu differs between pages for {$role}.");

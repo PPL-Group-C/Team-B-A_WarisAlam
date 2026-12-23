@@ -84,7 +84,7 @@
 
 {{-- Footer sesuai desain Figma (isi sama dengan layouts/app.blade.php). --}}
 <footer class="mx-auto mt-12 max-w-7xl bg-mint" data-testid="site-footer">
-    <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-[2fr_1fr_1fr]">
+    <div class="mx-auto grid max-w-7xl gap-8 px-4 py-10 text-sm sm:px-6 md:grid-cols-[2fr_1fr]">
         <div>
             <p class="mb-2 flex items-center gap-2 text-lg font-bold text-forest">
                 <span class="grid h-7 w-7 place-items-center rounded-full bg-white"><i data-lucide="landmark" class="h-4 w-4"></i></span>
@@ -101,14 +101,7 @@
             <ul class="space-y-1 text-xs">
                 <li>Katalog Cagar Budaya</li>
                 <li>Peta Kerusakan Spasial</li>
-                <li>Standar SOP Pelaporan Cepat</li>
-                <li>Buku Panduan Relawan</li>
             </ul>
-        </div>
-        <div>
-            <p class="mb-2 text-base font-bold text-forest">Bantuan</p>
-            <p class="text-xs font-semibold">Pusat Layanan Darurat Cagar:</p>
-            <p class="text-sm font-bold text-forest">0800-1-WARISAN (Bebas Pulsa)</p>
         </div>
     </div>
     <div class="mx-auto flex max-w-7xl flex-col gap-2 border-t border-forest/10 px-4 py-4 text-xs sm:flex-row sm:items-center sm:justify-between sm:px-6">

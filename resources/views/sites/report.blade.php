@@ -10,7 +10,7 @@
 @section('title', "Kasus {$code} — {$site->name}")
 
 @section('content')
-<nav aria-label="Breadcrumb" class="mb-4 text-xs">
+<nav aria-label="Jejak halaman" class="mb-4 text-xs">
     <ol class="flex flex-wrap items-center gap-1.5">
         <li><a href="{{ url('/map') }}" class="text-forest hover:underline">Jelajahi Peta</a></li>
         <li aria-hidden="true">/</li>

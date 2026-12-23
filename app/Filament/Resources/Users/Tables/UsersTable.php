@@ -66,19 +66,19 @@ class UsersTable
                 TextColumn::make('is_active')
                     ->label('Status Akun')
                     ->badge()
-                    ->formatStateUsing(fn (bool $state): string => $state ? 'Active' : 'Suspended')
+                    ->formatStateUsing(fn (bool $state): string => $state ? 'Aktif' : 'Dinonaktifkan')
                     ->color(fn (bool $state): string => $state ? 'success' : 'danger'),
             ])
             ->filters([
                 SelectFilter::make('is_active')
                     ->label('Status Akun')
                     ->options([
-                        1 => 'Active',
-                        0 => 'Suspended',
+                        1 => 'Aktif',
+                        0 => 'Dinonaktifkan',
                     ]),
             ])
             ->recordActions([
-                EditAction::make()->label('Edit'),
+                EditAction::make()->label('Ubah'),
             ]);
     }
 }

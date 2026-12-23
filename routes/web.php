@@ -19,6 +19,7 @@ if (app()->environment('local')) {
             ['name' => 'Dev Reporter', 'password' => bcrypt('password')]
         );
 
+        $user->markEmailAsVerified();
         auth()->login($user);
 
         return redirect()->route('reports.create');
@@ -46,16 +47,16 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware(['auth', 'can:use-citizen-features'])->group(function () {
-    Route::get('/laporan/baru', [DamageReportController::class, 'create'])->name('reports.create');
-    Route::post('/laporan', [DamageReportController::class, 'store'])->name('reports.store');
-    Route::get('/laporan/saya', [DamageReportController::class, 'mine'])->name('reports.mine');
-    Route::get('/laporan/{report}/edit', [DamageReportController::class, 'edit'])
-        ->whereNumber('report')->name('reports.edit');
-    Route::put('/laporan/{report}', [DamageReportController::class, 'update'])
-        ->whereNumber('report')->name('reports.update');
+    // FR-01: only an account with a confirmed email address may report or vote.
+    Route::middleware('verified:filament.admin.auth.email-verification.prompt')->group(function () {
+        Route::get('/laporan/baru', [DamageReportController::class, 'create'])->name('reports.create');
+        Route::post('/laporan', [DamageReportController::class, 'store'])
+            ->middleware('throttle:20,60,laporan')->name('reports.store');
+        Route::post('/laporan/{report}/verifikasi', [ReportVerificationController::class, 'store'])
+            ->whereNumber('report')->name('reports.verify');
+    });
 
-    Route::post('/laporan/{report}/verifikasi', [ReportVerificationController::class, 'store'])
-        ->whereNumber('report')->name('reports.verify');
+    Route::get('/laporan/saya', [DamageReportController::class, 'mine'])->name('reports.mine');
     Route::delete('/laporan/{report}/verifikasi', [ReportVerificationController::class, 'destroy'])
         ->whereNumber('report')->name('reports.unverify');
 

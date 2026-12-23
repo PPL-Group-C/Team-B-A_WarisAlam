@@ -31,7 +31,7 @@ class ReportFormTest extends DuskTestCase
                 ->waitForText('Skala 4: Tinggi');
 
             $this->submit($browser)
-                ->waitForText('Laporan terkirim dan menunggu verifikasi BPK.');
+                ->waitForText('Laporan terkirim dan menunggu verifikasi moderator.');
         });
 
         $this->assertDatabaseHas('damage_reports', [

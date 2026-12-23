@@ -120,7 +120,7 @@ class PBI26_AgencyReportsTest extends DuskTestCase
 
             // Laporan provinsi lain tidak dapat dibuka langsung lewat URL.
             $browser->visit('/instansi?report='.$other->id)
-                ->assertSee('404');
+                ->assertSee('Halaman tidak ditemukan');
         });
     }
 
@@ -139,7 +139,7 @@ class PBI26_AgencyReportsTest extends DuskTestCase
 
             $browser->loginAs($this->moderator)
                 ->visit('/instansi')
-                ->assertSee('403');
+                ->assertSee('Halaman ini tidak bisa dibuka');
         });
     }
 }

@@ -9,6 +9,7 @@ use App\Http\Resources\DamageReportResource;
 use App\Models\DamageReport;
 use App\Models\HeritageSite;
 use App\Support\ExifReader;
+use App\Support\PhotoMetadata;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;

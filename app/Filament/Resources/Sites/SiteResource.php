@@ -44,9 +44,11 @@ class SiteResource extends Resource
             return Response::deny();
         }
 
-        return $record->reports()->exists()
-            ? Response::deny('Situs ini punya laporan kerusakan, jadi tidak bisa dihapus.')
-            : Response::allow();
+        return match (true) {
+            $record->reports()->exists() => Response::deny('Situs ini punya laporan kerusakan, jadi tidak bisa dihapus.'),
+            $record->donations()->exists() => Response::deny('Situs ini punya catatan donasi, jadi tidak bisa dihapus.'),
+            default => Response::allow(),
+        };
     }
 
     public static function form(Schema $schema): Schema

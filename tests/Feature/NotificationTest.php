@@ -101,6 +101,18 @@ class NotificationTest extends TestCase
         $this->assertStringNotContainsString('rahasia', $mail->getHtmlBody());
     }
 
+    public function test_refused_rejection_sends_neither_email_nor_notification(): void
+    {
+        $reporter = User::factory()->create();
+
+        $this->actingAs($this->userWithRole('moderator'))
+            ->post(route('moderation.reject', $this->report($reporter)), ['rejection_reason' => 'buram'])
+            ->assertSessionHasErrors('rejection_reason');
+
+        $this->assertSame([], $this->titles($reporter));
+        $this->assertCount(0, Mail::getSymfonyTransport()->messages());
+    }
+
     public function test_broken_mail_server_does_not_stop_the_moderator(): void
     {
         config(['queue.default' => 'database', 'mail.default' => 'smtp', 'mail.mailers.smtp.host' => '127.0.0.1', 'mail.mailers.smtp.port' => 1]);

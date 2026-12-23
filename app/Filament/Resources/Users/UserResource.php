@@ -50,7 +50,12 @@ class UserResource extends Resource
     /** Nobody deletes their own account, so there is always a superadmin left. The delete button checks this, not canDelete(). */
     public static function getDeleteAuthorizationResponse(Model $record): Response
     {
-        return static::canEdit($record) && ! auth()->user()->is($record) ? Response::allow() : Response::deny();
+        return match (true) {
+            ! static::canEdit($record), auth()->user()->is($record) => Response::deny(),
+            // The database would delete the reports together with the account.
+            $record->reports()->exists() => Response::deny('Pengguna ini punya laporan kerusakan, jadi tidak bisa dihapus. Nonaktifkan akunnya saja.'),
+            default => Response::allow(),
+        };
     }
 
     public static function canDeleteAny(): bool
