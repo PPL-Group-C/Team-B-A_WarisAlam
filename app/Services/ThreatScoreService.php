@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Notification;
 
 /**
  * PBI-31 (FR-23): threat score of a site from its verified, non-duplicate reports.
+ * Resolved reports no longer count: that damage has been repaired.
  *
  * score = Σ (severity × verification weight × 0.5^(age in days / 30))
  *
@@ -35,7 +36,7 @@ class ThreatScoreService
 
             HeritageSite::query()
                 ->with(['reports' => fn ($reports) => $reports
-                    ->whereIn('status', ReportStatus::values(ReportStatus::accepted()))
+                    ->whereIn('status', ReportStatus::values([ReportStatus::Verified, ReportStatus::Forwarded, ReportStatus::InProgress]))
                     ->notDuplicate()
                     ->withVerificationCounts()])
                 ->chunkById(200, function ($sites) use ($now, &$total) {
