@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * F08 Moderasi (PBI-23): hasil keputusan moderator.
+ * Moderasi (PBI-23): hasil keputusan moderator.
  * - rejection_reason: dibaca pelapor (fitur Mumtaz).
  * - moderator_note: catatan kurasi untuk instansi.
  * - severity_original: severity asli pelapor sebelum disesuaikan moderator.

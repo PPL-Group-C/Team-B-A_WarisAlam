@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Enums\ReportStatus;
 use App\Exceptions\InvalidDuplicateException;
 use App\Exceptions\InvalidStatusTransitionException;
+use App\Http\Controllers\Concerns\KeepsQueueFilters;
 use App\Models\DamageReport;
 use App\Services\DuplicateReportService;
 use App\Services\ReportForwardingService;
@@ -21,8 +22,7 @@ use Illuminate\Support\Facades\Gate;
  */
 class ModerationActionController extends Controller
 {
-    /** Parameter antrean yang dipertahankan setelah aksi (tanpa "report"). */
-    private const QUEUE_PARAMS = ['q', 'status', 'category', 'severity', 'sort'];
+    use KeepsQueueFilters;
 
     public function __construct(
         private readonly ReportStatusService $statuses,
@@ -185,11 +185,6 @@ class ModerationActionController extends Controller
 
     private function queueQuery(Request $request): array
     {
-        parse_str((string) $request->input('return_query', ''), $query);
-
-        return array_filter(
-            array_intersect_key($query, array_flip(self::QUEUE_PARAMS)),
-            fn ($v) => is_string($v) && $v !== '',
-        );
+        return $this->returnFilters($request, ModerationController::QUEUE_PARAMS);
     }
 }

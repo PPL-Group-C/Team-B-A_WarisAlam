@@ -12,11 +12,11 @@ use App\Services\DuplicateReportService;
 use App\Services\ReportStatusService;
 use Database\Factories\DamageReportFactory;
 use Illuminate\Database\Seeder;
-use Spatie\Permission\Models\Role;
 use Illuminate\Support\Facades\Storage;
+use Spatie\Permission\Models\Role;
 
 /**
- * Data demo F08 Moderasi. Aman dijalankan ulang: laporan milik akun demo
+ * Data demo moderasi. Aman dijalankan ulang: laporan milik akun demo
  * dihapus dulu lalu dibuat kembali.
  *
  *   php artisan db:seed --class=ModerationDemoSeeder

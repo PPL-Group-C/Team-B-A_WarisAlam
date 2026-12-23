@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\DamageCategory;
 use App\Enums\ReportStatus;
+use App\Http\Requests\ModerationFilterRequest;
 use App\Models\DamageReport;
 use App\Models\ReportStatusHistory;
 use App\Services\DuplicateReportService;
@@ -14,16 +15,17 @@ use App\Support\ReportPresenter;
 use App\Support\ReportPriority;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * F08 Moderasi Laporan: dasbor antrean moderator.
+ * Moderasi laporan (PBI-22): dasbor antrean moderator.
  * Akses dibatasi Gate "moderate-reports" (lihat routes/moderation.php).
  */
 class ModerationController extends Controller
 {
+    /** Parameter filter antrean yang dipertahankan setelah aksi (tanpa "report"). */
+    public const QUEUE_PARAMS = ['q', 'status', 'category', 'severity', 'sort'];
+
     /** Urutan bawaan: prioritas otomatis (lihat App\Support\ReportPriority). */
     public const SORTS = [
         'priority' => 'Prioritas tertinggi (otomatis)',
@@ -32,16 +34,9 @@ class ModerationController extends Controller
         'confirmations' => 'Konfirmasi warga terbanyak',
     ];
 
-    public function index(Request $request, ReportStatusService $statuses, DuplicateReportService $duplicates, ReportForwardingService $forwarding): View
+    public function index(ModerationFilterRequest $request, ReportStatusService $statuses, DuplicateReportService $duplicates, ReportForwardingService $forwarding): View
     {
-        $filters = array_filter($request->validate([
-            'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in([...ReportStatus::values(), 'all'])],
-            'category' => ['nullable', Rule::enum(DamageCategory::class)],
-            'severity' => ['nullable', 'integer', 'between:1,5'],
-            'sort' => ['nullable', Rule::in(array_keys(self::SORTS))],
-            'report' => ['nullable', 'integer'],
-        ]), fn ($v) => $v !== null && $v !== '') + ['status' => ReportStatus::Pending->value, 'sort' => 'priority'];
+        $filters = $request->filters();
 
         $queue = $this->queueQuery($filters)
             ->paginate(config('moderation.queue_per_page', 15))
@@ -56,7 +51,7 @@ class ModerationController extends Controller
             'selected' => $selected,
             'selectedStatus' => $selected?->statusEnum(),
             'allowedTransitions' => $selected ? $statuses->allowedTransitions($selected) : [],
-            'returnQuery' => http_build_query(array_intersect_key($filters, array_flip(['q', 'status', 'category', 'severity', 'sort']))),
+            'returnQuery' => http_build_query(array_intersect_key($filters, array_flip(self::QUEUE_PARAMS))),
             'reporterStats' => $selected ? $this->reporterStats($selected) : null,
             'evidence' => $selected ? $this->evidence($selected) : null,
             // PBI-25: alasan laporan "Terverifikasi" belum diteruskan ke instansi.
@@ -89,18 +84,7 @@ class ModerationController extends Controller
             ->when($filters['status'] !== 'all', fn (Builder $q) => $q->where('status', $filters['status']))
             ->when($filters['category'] ?? null, fn (Builder $q, $category) => $q->where('category', $category))
             ->when($filters['severity'] ?? null, fn (Builder $q, $severity) => $q->where('severity', $severity))
-            ->when(filled($filters['q'] ?? null), function (Builder $q) use ($filters) {
-                $term = trim($filters['q']);
-                $id = ReportPresenter::parseCode($term);
-
-                $q->where(function (Builder $w) use ($term, $id) {
-                    $w->whereHas('site', fn (Builder $s) => $s->where('name', 'like', '%'.$term.'%'));
-
-                    if ($id !== null) {
-                        $w->orWhereKey($id);
-                    }
-                });
-            })
+            ->search($filters['q'] ?? null)
             ->when($filters['sort'] === 'priority', fn (Builder $q) => ReportPriority::orderByScore($q))
             ->when($filters['sort'] === 'severity', fn (Builder $q) => $q->orderByDesc('severity'))
             ->when($filters['sort'] === 'confirmations', fn (Builder $q) => $q->orderByDesc('confirm_count')->orderBy('dispute_count'))

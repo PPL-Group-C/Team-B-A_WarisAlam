@@ -6,7 +6,7 @@ use App\Support\ReportPresenter;
 use Laravel\Dusk\Browser;
 
 /**
- * F08 Moderasi Laporan: dasbor antrean moderator (/moderasi).
+ * Moderasi laporan: dasbor antrean moderator (/moderasi).
  */
 class ModerationPage extends Page
 {
