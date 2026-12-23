@@ -59,5 +59,9 @@ class AppServiceProvider extends ServiceProvider
         // Dasbor instansi (PBI-26/27): petugas instansi aktif; admin dapat melihat semua wilayah.
         Gate::define('handle-agency-reports', fn (User $user): bool => $user->is_active !== false
             && $user->hasRole(['instansi', 'admin', 'superadmin']));
+
+        // Statistik laporan (PBI-40..42): admin melihat semua wilayah, instansi hanya provinsinya.
+        Gate::define('view-report-statistics', fn (User $user): bool => $user->is_active !== false
+            && $user->hasRole(['instansi', 'admin', 'superadmin']));
     }
 }

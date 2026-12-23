@@ -2,7 +2,6 @@
 
 namespace App\Models;
 
-use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasAvatar;
 use Filament\Panel;
@@ -49,6 +48,25 @@ class User extends Authenticatable implements FilamentUser, HasAvatar, MustVerif
     public function canAccessPanel(Panel $panel): bool
     {
         return (bool) $this->is_active;
+    }
+
+    public function hasGlobalStatisticsAccess(): bool
+    {
+        return $this->hasAnyRole(['admin', 'superadmin']);
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function assignedProvinces(): array
+    {
+        return $this->provinces()
+            ->pluck('province')
+            ->filter(fn (?string $province): bool => filled($province))
+            ->unique()
+            ->sort()
+            ->values()
+            ->all();
     }
 
     /** A superadmin can do everything an admin can. */

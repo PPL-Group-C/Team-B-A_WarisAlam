@@ -107,6 +107,11 @@
                 <p>
                     Manajemen hak akses, penugasan wilayah Balai Pelestarian Kebudayaan (BPK) & Balai KSDA.
                 </p>
+                @unless (auth()->user()?->hasRole('superadmin'))
+                    <p class="mt-2 text-sm font-medium text-amber-700">
+                        Pengangkatan pengguna menjadi admin harus dilakukan oleh superadmin.
+                    </p>
+                @endunless
             </div>
 
             <a href="{{ \App\Filament\Resources\Users\UserResource::getUrl('create') }}"
