@@ -4,7 +4,11 @@ namespace Tests\Feature;
 
 use App\Filament\Pages\Auth\Register;
 use App\Models\User;
+use Database\Factories\DamageReportFactory;
+use Filament\Auth\Notifications\VerifyEmail;
+use Filament\Facades\Filament;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Notification;
 use Livewire\Features\SupportTesting\Testable;
 use Livewire\Livewire;
 use Tests\Concerns\CreatesRoleUsers;
@@ -15,6 +19,13 @@ class RegistrationTest extends TestCase
 {
     use CreatesRoleUsers;
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        Notification::fake();
+    }
 
     public function test_visitor_registers_as_a_citizen_and_continues_to_the_report_form(): void
     {
@@ -28,11 +39,38 @@ class RegistrationTest extends TestCase
         $this->assertSame(['warga'], $user->getRoleNames()->all());
         $this->assertTrue($user->is_active);
 
-        $this->actingAs($user);
+        // The report form waits until the address is confirmed; the link in the email leads back to it.
+        $this->get('/laporan/baru')->assertRedirect(route('filament.admin.auth.email-verification.prompt'));
+        Notification::assertSentToTimes($user, VerifyEmail::class, 1);
+        $this->get(Notification::sent($user, VerifyEmail::class)->first()->url)->assertRedirect(route('reports.create'));
+        $this->assertTrue($user->fresh()->hasVerifiedEmail());
+
+        $this->actingAs($user->fresh());
         $this->get('/laporan/baru')->assertOk();
         $this->get('/admin')->assertRedirect('/');
         $this->get('/admin/users')->assertForbidden();
         $this->get('/moderasi')->assertForbidden();
+    }
+
+    /** Negative: without a confirmed address, or with a link for someone else, nothing can be sent. */
+    public function test_unverified_account_cannot_report_or_vote(): void
+    {
+        $user = User::factory()->unverified()->create();
+        $prompt = route('filament.admin.auth.email-verification.prompt');
+        $report = DamageReportFactory::new()->create();
+
+        $this->actingAs($user);
+        $this->post('/laporan', [])->assertRedirect($prompt);
+        $this->post("/laporan/{$report->id}/verifikasi", ['verdict' => 'confirm'])->assertRedirect($prompt);
+        $this->assertDatabaseCount('damage_reports', 1);
+        $this->assertDatabaseCount('report_verifications', 0);
+
+        $this->get(Filament::getVerifyEmailUrl(User::factory()->unverified()->create()))->assertForbidden();
+        $this->get(Filament::getVerifyEmailUrl($user).'x')->assertForbidden();
+        $this->assertFalse($user->fresh()->hasVerifiedEmail());
+
+        $this->get('/laporan')->assertOk(); // reading stays possible
+        $this->get('/laporan/saya')->assertOk();
     }
 
     public function test_new_citizen_is_not_sent_back_to_an_admin_page(): void

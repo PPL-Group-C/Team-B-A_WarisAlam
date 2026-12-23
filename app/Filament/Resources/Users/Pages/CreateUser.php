@@ -11,6 +11,8 @@ class CreateUser extends CreateRecord
 
     protected function afterCreate(): void
     {
+        $this->record->markEmailAsVerified(); // the admin vouches for this account
+
         $provinces = $this->data['assigned_provinces'] ?? [];
 
         foreach ($provinces as $province) {
