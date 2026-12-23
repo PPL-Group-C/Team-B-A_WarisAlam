@@ -7,6 +7,7 @@ use App\Filament\Resources\Users\Pages\EditUser;
 use App\Filament\Resources\Users\Pages\ListUsers;
 use App\Filament\Resources\Users\UserResource;
 use App\Models\User;
+use Database\Factories\DamageReportFactory;
 use Database\Seeders\DatabaseSeeder;
 use Filament\Actions\DeleteAction;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -89,6 +90,21 @@ class SuperadminTest extends TestCase
 
         Livewire::test(EditUser::class, ['record' => $this->admin->id])->callAction(DeleteAction::class);
         $this->assertModelMissing($this->admin);
+    }
+
+    public function test_an_account_with_reports_can_be_deactivated_but_not_deleted(): void
+    {
+        $this->actingAs($this->superadmin);
+        $report = DamageReportFactory::new()->create();
+
+        Livewire::test(EditUser::class, ['record' => $report->user_id])
+            ->assertActionDisabled(DeleteAction::class)
+            ->fillForm(['is_active' => false, 'roles' => [Role::findOrCreate('warga', 'web')->id]])
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $this->assertFalse($report->user->fresh()->is_active);
+        $this->assertModelExists($report);
     }
 
     public function test_nobody_can_delete_demote_or_deactivate_themselves(): void

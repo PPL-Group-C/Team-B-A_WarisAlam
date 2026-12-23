@@ -39,6 +39,11 @@ class User extends Authenticatable implements FilamentUser
         return $this->hasRole(['superadmin', 'admin']);
     }
 
+    public function reports(): HasMany
+    {
+        return $this->hasMany(DamageReport::class);
+    }
+
     public function provinces(): HasMany
     {
         return $this->hasMany(UserProvince::class);
