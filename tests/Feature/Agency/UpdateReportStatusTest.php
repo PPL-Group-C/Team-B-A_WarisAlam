@@ -252,9 +252,8 @@ class UpdateReportStatusTest extends TestCase
     {
         $report = $this->forwarded(status: ReportStatus::InProgress);
 
-        // Laporan diselesaikan pihak lain di antara pengecekan dan penyimpanan.
-        $this->mock(ReportStatusService::class, function ($mock) {
-            $mock->shouldReceive('canTransition')->andReturnTrue();
+        // Foto sudah tersimpan, lalu perubahan status gagal di tengah jalan (mis. balapan dua petugas).
+        $this->partialMock(ReportStatusService::class, function ($mock) {
             $mock->shouldReceive('transitionWithHistory')->andThrow(
                 InvalidStatusTransitionException::between('resolved', ReportStatus::Resolved)
             );

@@ -15,11 +15,7 @@ use App\Support\ReportPresenter;
 use App\Support\ReportPriority;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\UploadedFile;
-use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\View\View;
-use Throwable;
 
 /**
  * PBI-26: dasbor petugas instansi. Petugas hanya melihat laporan yang diteruskan
@@ -90,29 +86,10 @@ class AgencyReportController extends Controller
         $target = $request->targetStatus();
         $redirectParams = $this->returnFilters($request, self::QUEUE_PARAMS) + ['report' => $report->id];
 
-        if (! $statuses->canTransition($report, $target)) {
-            return redirect()->route('agency.index', $redirectParams)
-                ->with('error', InvalidStatusTransitionException::between($report->status, $target)->getMessage());
-        }
-
-        $uploads = $this->storeEvidence($report, $request->evidencePhotos());
-
         try {
-            DB::transaction(function () use ($statuses, $report, $target, $request, $uploads) {
-                $history = $statuses->transitionWithHistory($report, $target, $request->user(), $request->note());
-
-                if ($uploads !== []) {
-                    $history->photos()->createMany($uploads);
-                }
-            });
+            $statuses->transitionWithEvidence($report, $target, $request->user(), $request->note(), $request->evidencePhotos());
         } catch (InvalidStatusTransitionException $e) {
-            Storage::disk('public')->delete(array_column($uploads, 'path'));
-
             return redirect()->route('agency.index', $redirectParams)->with('error', $e->getMessage());
-        } catch (Throwable $e) {
-            Storage::disk('public')->delete(array_column($uploads, 'path'));
-
-            throw $e;
         }
 
         $code = ReportPresenter::code($report->id);
@@ -121,21 +98,6 @@ class AgencyReportController extends Controller
             : "Laporan {$code} diperbarui menjadi Dalam Penanganan.";
 
         return redirect()->route('agency.index', $redirectParams)->with('success', $message);
-    }
-
-    /**
-     * Simpan foto bukti ke disk publik.
-     *
-     * @param  list<UploadedFile>  $files
-     * @return list<array{path: string, original_name: string, size_kb: int}>
-     */
-    private function storeEvidence(DamageReport $report, array $files): array
-    {
-        return array_map(fn (UploadedFile $file) => [
-            'path' => $file->store("reports/{$report->id}/progress", 'public'),
-            'original_name' => $file->getClientOriginalName(),
-            'size_kb' => (int) ceil($file->getSize() / 1024),
-        ], $files);
     }
 
     /**
