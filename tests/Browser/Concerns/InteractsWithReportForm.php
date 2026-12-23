@@ -58,7 +58,7 @@ trait InteractsWithReportForm
         return $browser->click('button[name="intent"][value="submit"]');
     }
 
-    protected function createReport(User $owner, bool $anonymous, string $status = 'submitted'): DamageReport
+    protected function createReport(User $owner, bool $anonymous, string $status = 'pending'): DamageReport
     {
         return DamageReport::create([
             'user_id' => $owner->id,

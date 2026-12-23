@@ -4,47 +4,48 @@ namespace App\Http\Controllers;
 
 use App\Enums\DamageCategory;
 use App\Enums\ReportStatus;
+use App\Http\Requests\ModerationFilterRequest;
 use App\Models\DamageReport;
 use App\Models\ReportStatusHistory;
 use App\Services\DuplicateReportService;
+use App\Services\ReportForwardingService;
 use App\Services\ReportStatusService;
 use App\Support\ExifReader;
 use App\Support\ReportPresenter;
+use App\Support\ReportPriority;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 
 /**
- * F08 Moderasi Laporan: dasbor antrean moderator.
+ * Moderasi laporan (PBI-22): dasbor antrean moderator.
  * Akses dibatasi Gate "moderate-reports" (lihat routes/moderation.php).
  */
 class ModerationController extends Controller
 {
+    /** Parameter filter antrean yang dipertahankan setelah aksi (tanpa "report"). */
+    public const QUEUE_PARAMS = ['q', 'status', 'category', 'severity', 'sort'];
+
+    /** Urutan bawaan: prioritas otomatis (lihat App\Support\ReportPriority). */
     public const SORTS = [
-        'oldest' => 'Terlama dulu (FIFO)',
-        'severity' => 'Severity tertinggi',
+        'priority' => 'Prioritas tertinggi (otomatis)',
+        'oldest' => 'Terlama lebih dahulu',
+        'severity' => 'Tingkat kerusakan tertinggi',
         'confirmations' => 'Konfirmasi warga terbanyak',
     ];
 
-    public function index(Request $request, ReportStatusService $statuses, DuplicateReportService $duplicates): View
+    public function index(ModerationFilterRequest $request, ReportStatusService $statuses, DuplicateReportService $duplicates, ReportForwardingService $forwarding): View
     {
-        $filters = array_filter($request->validate([
-            'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in([...ReportStatus::values(), 'all'])],
-            'category' => ['nullable', Rule::enum(DamageCategory::class)],
-            'severity' => ['nullable', 'integer', 'between:1,5'],
-            'sort' => ['nullable', Rule::in(array_keys(self::SORTS))],
-            'report' => ['nullable', 'integer'],
-        ]), fn ($v) => $v !== null && $v !== '') + ['status' => ReportStatus::Pending->value, 'sort' => 'oldest'];
+        $filters = $request->filters();
 
         $queue = $this->queueQuery($filters)
             ->paginate(config('moderation.queue_per_page', 15))
             ->withQueryString();
 
         $selected = $this->selectedReport($request->integer('report') ?: $queue->first()?->id);
-        $selectedIsPending = $selected?->status === ReportStatus::Pending->value;
+        // Laporan milik moderator sendiri harus diperiksa moderator lain.
+        $isOwnReport = $selected !== null && $statuses->isOwnPendingReport($selected, $request->user());
+        $selectedIsPending = $selected?->status === ReportStatus::Pending->value && ! $isOwnReport;
 
         return view('moderation.index', [
             'filters' => $filters,
@@ -52,9 +53,14 @@ class ModerationController extends Controller
             'selected' => $selected,
             'selectedStatus' => $selected?->statusEnum(),
             'allowedTransitions' => $selected ? $statuses->allowedTransitions($selected) : [],
-            'returnQuery' => http_build_query(array_intersect_key($filters, array_flip(['q', 'status', 'category', 'severity', 'sort']))),
+            'isOwnReport' => $isOwnReport,
+            'returnQuery' => http_build_query(array_intersect_key($filters, array_flip(self::QUEUE_PARAMS))),
             'reporterStats' => $selected ? $this->reporterStats($selected) : null,
             'evidence' => $selected ? $this->evidence($selected) : null,
+            // PBI-25: alasan laporan "Terverifikasi" belum diteruskan ke instansi.
+            'forwarding' => $selected?->status === ReportStatus::Verified->value
+                ? ['outcome' => $forwarding->check($selected), 'province' => $forwarding->provinceFor($selected)]
+                : null,
             'candidateMap' => $duplicates->candidateMapFor($queue->getCollection()),
             'candidates' => $selectedIsPending ? $duplicates->candidatesFor($selected) : collect(),
             'parentOptions' => $selectedIsPending ? $duplicates->eligibleParents($selected) : collect(),
@@ -68,8 +74,10 @@ class ModerationController extends Controller
 
     private function queueQuery(array $filters): Builder
     {
-        return DamageReport::query()
-            ->select('damage_reports.*')
+        $query = DamageReport::query()->select('damage_reports.*');
+        ReportPriority::select($query);
+
+        return $query
             ->with([
                 'site:id,name',
                 'user:id,name',
@@ -79,18 +87,8 @@ class ModerationController extends Controller
             ->when($filters['status'] !== 'all', fn (Builder $q) => $q->where('status', $filters['status']))
             ->when($filters['category'] ?? null, fn (Builder $q, $category) => $q->where('category', $category))
             ->when($filters['severity'] ?? null, fn (Builder $q, $severity) => $q->where('severity', $severity))
-            ->when(filled($filters['q'] ?? null), function (Builder $q) use ($filters) {
-                $term = trim($filters['q']);
-                $id = ReportPresenter::parseCode($term);
-
-                $q->where(function (Builder $w) use ($term, $id) {
-                    $w->whereHas('site', fn (Builder $s) => $s->where('name', 'like', '%'.$term.'%'));
-
-                    if ($id !== null) {
-                        $w->orWhereKey($id);
-                    }
-                });
-            })
+            ->search($filters['q'] ?? null)
+            ->when($filters['sort'] === 'priority', fn (Builder $q) => ReportPriority::orderByScore($q))
             ->when($filters['sort'] === 'severity', fn (Builder $q) => $q->orderByDesc('severity'))
             ->when($filters['sort'] === 'confirmations', fn (Builder $q) => $q->orderByDesc('confirm_count')->orderBy('dispute_count'))
             ->orderBy('submitted_at')
@@ -110,6 +108,7 @@ class ModerationController extends Controller
                 'photos',
                 'moderator:id,name',
                 'statusHistories.changedBy:id,name',
+                'statusHistories.photos',
                 'duplicateOf:id,user_id,status,submitted_at',
                 'duplicates:id,user_id,duplicate_of_id,status,submitted_at,is_anonymous',
                 'duplicates.user:id,name',

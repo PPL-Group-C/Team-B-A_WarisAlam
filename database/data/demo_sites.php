@@ -2,7 +2,7 @@
 
 /*
 | Demo heritage sites for the map (read by MapDemoSiteSeeder and the Dusk tests).
-| Statuses are set manually because threat scoring arrives in Sprint 2.
+| threat_score is the target: MapDemoSiteSeeder creates verified reports that add up to it.
 | Registration IDs shared with SiteDetailDemoSeeder / ModerationDemoSeeder reuse the
 | same value so no site is created twice. "DEMO-" IDs are placeholders.
 */
@@ -24,6 +24,6 @@ return [
     ['registration_id' => 'DEMO-LPG-BUKITBARISAN', 'name' => 'Taman Nasional Bukit Barisan Selatan', 'type' => 'natural', 'category' => 'UNESCO World Heritage', 'province' => 'Lampung', 'city' => 'Lampung Barat', 'lat' => -5.0000, 'lng' => 104.2500, 'threat_score' => 9.8],
     ['registration_id' => 'DEMO-JTM-BROMO', 'name' => 'Taman Nasional Bromo Tengger Semeru', 'type' => 'natural', 'category' => 'Taman Nasional', 'province' => 'Jawa Timur', 'city' => 'Probolinggo', 'lat' => -7.9425, 'lng' => 112.9530, 'threat_score' => 4.1],
     ['registration_id' => 'DEMO-SLT-WAKATOBI', 'name' => 'Taman Nasional Wakatobi', 'type' => 'natural', 'category' => 'Taman Nasional', 'province' => 'Sulawesi Tenggara', 'city' => 'Wakatobi', 'lat' => -5.5000, 'lng' => 123.7500, 'threat_score' => 1.2],
-    ['registration_id' => 'DEMO-PBD-RAJAAMPAT', 'name' => 'Raja Ampat', 'type' => 'natural', 'category' => 'Kawasan Konservasi Perairan', 'province' => 'Papua Barat Daya', 'city' => 'Raja Ampat', 'lat' => -0.2346, 'lng' => 130.5079, 'threat_score' => 5.0],
-    ['registration_id' => 'DEMO-KTG-TANJUNGPUTING', 'name' => 'Taman Nasional Tanjung Puting', 'type' => 'natural', 'category' => 'Taman Nasional', 'province' => 'Kalimantan Tengah', 'city' => 'Kotawaringin Barat', 'lat' => -2.9000, 'lng' => 111.9000, 'threat_score' => 15.0],
+    ['registration_id' => 'DEMO-PBD-RAJAAMPAT', 'name' => 'Raja Ampat', 'type' => 'natural', 'category' => 'Kawasan Konservasi Perairan', 'province' => 'Papua Barat Daya', 'city' => 'Raja Ampat', 'lat' => -0.2346, 'lng' => 130.5079, 'threat_score' => 5.4],
+    ['registration_id' => 'DEMO-KTG-TANJUNGPUTING', 'name' => 'Taman Nasional Tanjung Puting', 'type' => 'natural', 'category' => 'Taman Nasional', 'province' => 'Kalimantan Tengah', 'city' => 'Kotawaringin Barat', 'lat' => -2.9000, 'lng' => 111.9000, 'threat_score' => 15.6],
 ];

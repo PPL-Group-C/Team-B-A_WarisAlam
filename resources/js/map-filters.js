@@ -68,5 +68,15 @@ export function setupFilters({ form, map, layer, markers, onChange, resetView })
     // The reset event fires before the inputs are cleared, so wait one tick.
     form.addEventListener('reset', () => setTimeout(apply));
 
+    // The search box in the header of other pages opens the map with ?q=...
+    const query = new URLSearchParams(window.location.search).get('q');
+
+    if (query && form.querySelector('#filter-search')) {
+        form.querySelector('#filter-search').value = query;
+        apply();
+
+        return;
+    }
+
     onChange(markers, markers.length, readFilters(form));
 }

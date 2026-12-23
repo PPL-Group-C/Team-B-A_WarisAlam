@@ -13,6 +13,13 @@ class SitePhoto extends Model
 {
     protected $guarded = [];
 
+    protected static function booted(): void
+    {
+        static::updated(fn (self $photo) => $photo->wasChanged('path')
+            && Storage::disk('public')->delete($photo->getOriginal('path')));
+        static::deleted(fn (self $photo) => Storage::disk('public')->delete($photo->path));
+    }
+
     public function site(): BelongsTo
     {
         return $this->belongsTo(HeritageSite::class, 'heritage_site_id');

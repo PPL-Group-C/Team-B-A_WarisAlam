@@ -15,6 +15,9 @@ return Application::configure(basePath: dirname(__DIR__))
             // F08 Moderasi Laporan.
             Route::middleware('web')->group(base_path('routes/moderation.php'));
 
+            // Dasbor instansi: laporan yang diteruskan ke wilayah petugas (PBI-26/27).
+            Route::middleware('web')->group(base_path('routes/agency.php'));
+
             // Route bantu pengembangan lokal (opsional, tidak di-commit).
             if (app()->environment('local') && file_exists($dev = base_path('routes/dev.php'))) {
                 Route::middleware('web')->group($dev);
@@ -22,7 +25,8 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        //
+        // The only login page is the Filament one; it sends users back to the page they wanted.
+        $middleware->redirectGuestsTo(fn () => route('filament.admin.auth.login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

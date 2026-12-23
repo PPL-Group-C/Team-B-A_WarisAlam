@@ -13,7 +13,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * F08 Moderasi (PBI-24): deteksi kandidat duplikat (tanpa AI) dan penandaan duplikat.
+ * Moderasi (PBI-24): deteksi kandidat duplikat (tanpa AI) dan penandaan duplikat.
  *
  * Kandidat = laporan lain di SITUS YANG SAMA, berjarak ≤ radius (Haversine)
  * dan selisih waktu kirim ≤ jendela hari, bukan duplikat, bukan laporan ditolak.
@@ -38,7 +38,7 @@ class DuplicateReportService
 
             $this->assertCanLink($report, $parent);
 
-            // TODO(F08): catat ke activity log setelah spatie/laravel-activitylog terpasang.
+            // TODO: catat ke activity log setelah spatie/laravel-activitylog terpasang.
             $reason = 'Duplikat dari laporan '.ReportPresenter::code($parent->id).'.';
 
             return $this->statuses->transition(
@@ -63,10 +63,10 @@ class DuplicateReportService
 
         match (true) {
             $report->is($parent) => throw new InvalidDuplicateException('Laporan tidak dapat ditandai sebagai duplikat dari dirinya sendiri.'),
-            $report->status !== ReportStatus::Pending->value => throw new InvalidDuplicateException('Hanya laporan berstatus "Menunggu Kurasi" yang dapat ditandai duplikat.'),
+            $report->status !== ReportStatus::Pending->value => throw new InvalidDuplicateException('Hanya laporan berstatus "Menunggu Verifikasi" yang dapat ditandai sebagai duplikat.'),
             (int) $report->heritage_site_id !== (int) $parent->heritage_site_id => throw new InvalidDuplicateException('Laporan induk harus berada di situs yang sama.'),
-            $parent->isDuplicate() => throw new InvalidDuplicateException("Laporan {$code($parent->id)} sendiri adalah duplikat dari {$code($parent->duplicate_of_id)}. Pilih laporan aslinya."),
-            $report->duplicates()->exists() => throw new InvalidDuplicateException("Laporan {$code($report->id)} sudah menjadi induk duplikat lain, sehingga tidak dapat ditandai duplikat."),
+            $parent->isDuplicate() => throw new InvalidDuplicateException("Laporan {$code($parent->id)} merupakan duplikat dari {$code($parent->duplicate_of_id)}. Pilih laporan aslinya."),
+            $report->duplicates()->exists() => throw new InvalidDuplicateException("Laporan {$code($report->id)} sudah menjadi laporan induk bagi duplikat lain sehingga tidak dapat ditandai sebagai duplikat."),
             default => null,
         };
     }
@@ -98,7 +98,7 @@ class DuplicateReportService
      * Kandidat untuk semua kartu antrean dalam SATU query.
      *
      * @param  iterable<DamageReport>  $reports
-     * @return array<int, list<int>>  id laporan => id kandidat (terdekat dulu)
+     * @return array<int, list<int>> id laporan => id kandidat (terdekat dulu)
      */
     public function candidateMapFor(iterable $reports): array
     {

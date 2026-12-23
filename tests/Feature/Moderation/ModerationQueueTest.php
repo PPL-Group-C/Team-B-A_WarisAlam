@@ -11,11 +11,12 @@ use Database\Factories\HeritageSiteFactory;
 use Database\Factories\ReportPhotoFactory;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Tests\Concerns\CreatesRoleUsers;
 use Tests\TestCase;
 
 class ModerationQueueTest extends TestCase
 {
-    use RefreshDatabase;
+    use RefreshDatabase, CreatesRoleUsers;
 
     private User $moderator;
 
@@ -23,8 +24,7 @@ class ModerationQueueTest extends TestCase
     {
         parent::setUp();
 
-        config(['moderation.moderator_emails' => ['mod@warisalam.test']]);
-        $this->moderator = User::factory()->create(['email' => 'mod@warisalam.test']);
+        $this->moderator = $this->userWithRole('moderator');
     }
 
     public function test_moderator_can_open_the_queue(): void
@@ -35,16 +35,29 @@ class ModerationQueueTest extends TestCase
         $this->actingAs($this->moderator)
             ->get('/moderasi')
             ->assertOk()
-            ->assertSee('Dasbor Moderasi Laporan Sains Warga')
+            ->assertSee('Dasbor Moderasi Laporan Kerusakan')
             ->assertSee('Candi Prambanan');
     }
 
-    public function test_moderator_email_check_is_case_insensitive(): void
+    public function test_admin_role_can_open_the_queue(): void
     {
-        $user = User::factory()->create(['email' => 'Admin.Moderasi@WarisAlam.test']);
-        config(['moderation.moderator_emails' => ['admin.moderasi@warisalam.test']]);
+        $this->actingAs($this->userWithRole('admin'))->get('/moderasi')->assertOk();
+    }
 
-        $this->actingAs($user)->get('/moderasi')->assertOk();
+    public function test_access_follows_role_not_email(): void
+    {
+        // Email yang dulu dipakai sebagai daftar moderator tidak lagi memberi akses tanpa role.
+        config(['moderation.moderator_emails' => ['mod-lama@warisalam.test']]);
+        $this->actingAs(User::factory()->create(['email' => 'mod-lama@warisalam.test']))
+            ->get('/moderasi')->assertForbidden();
+
+        $this->actingAs($this->userWithRole('instansi'))->get('/moderasi')->assertForbidden();
+    }
+
+    public function test_inactive_moderator_is_forbidden(): void
+    {
+        $this->actingAs($this->userWithRole('moderator', ['is_active' => false]))
+            ->get('/moderasi')->assertForbidden();
     }
 
     public function test_warga_is_forbidden(): void
@@ -67,7 +80,7 @@ class ModerationQueueTest extends TestCase
         $verified = DamageReportFactory::new()->status(ReportStatus::Verified)->submittedAt(now()->subDays(5))->create();
         $draft = DamageReportFactory::new()->state(['status' => 'draft'])->create();
 
-        $response = $this->actingAs($this->moderator)->get('/moderasi')->assertOk();
+        $response = $this->actingAs($this->moderator)->get('/moderasi?sort=oldest')->assertOk();
 
         $this->assertSame([$oldest->id, $middle->id, $newest->id], $response->viewData('queue')->pluck('id')->all());
         $this->assertSame($oldest->id, $response->viewData('selected')->id, 'Kartu pertama terpilih otomatis.');
@@ -159,7 +172,7 @@ class ModerationQueueTest extends TestCase
 
         $response->assertSee('Coretan pilox di kaki arca Ganesha.')
             ->assertSee('IMG_BUKTI_1.JPG')
-            ->assertSee('EXIF Valid 1/1 foto')
+            ->assertSee('Metadata valid: 1 dari 1 foto')
             ->assertSee('30 menit');
     }
 
@@ -189,6 +202,7 @@ class ModerationQueueTest extends TestCase
         };
 
         DamageReportFactory::new()->count(2)->has(ReportPhotoFactory::new()->count(2), 'photos')->create();
+        $this->actingAs($this->moderator)->get('/moderasi'); // pemanasan: cache role & permission dimuat sekali
         $few = $countQueries();
 
         DamageReportFactory::new()->count(10)->has(ReportPhotoFactory::new()->count(2), 'photos')->create();

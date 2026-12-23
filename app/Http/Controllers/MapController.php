@@ -2,8 +2,9 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Resources\MapSiteResource;
 use App\Models\HeritageSite;
-use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Resources\Json\AnonymousResourceCollection;
 
 class MapController extends Controller
 {
@@ -16,27 +17,14 @@ class MapController extends Controller
      * All sites for the public map, loaded once. Clustering and filtering
      * happen in the browser (NFR-01).
      */
-    public function sites(): JsonResponse
+    public function sites(): AnonymousResourceCollection
     {
         $sites = HeritageSite::query()
             ->whereNotNull('latitude')
             ->whereNotNull('longitude')
             ->orderBy('name')
-            ->get(self::COLUMNS)
-            ->map(fn (HeritageSite $site) => [
-                'id' => $site->id,
-                'name' => $site->name,
-                'type' => $site->type,
-                'category' => $site->category,
-                'province' => $site->province,
-                'city' => $site->city,
-                'lat' => (float) $site->latitude,
-                'lng' => (float) $site->longitude,
-                'status' => $site->status,
-                'threat_score' => (float) $site->threat_score,
-                'detail_url' => route('sites.show', $site),
-            ]);
+            ->get(self::COLUMNS);
 
-        return response()->json(['data' => $sites]);
+        return MapSiteResource::collection($sites);
     }
 }

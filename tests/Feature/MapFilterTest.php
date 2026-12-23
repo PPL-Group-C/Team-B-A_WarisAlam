@@ -38,7 +38,7 @@ class MapFilterTest extends TestCase
         $this->get('/map')
             ->assertOk()
             ->assertSee('id="map-no-results"', false)
-            ->assertSee('No sites found')
+            ->assertSee('Situs tidak ditemukan')
             ->assertSee('id="site-list"', false);
     }
 

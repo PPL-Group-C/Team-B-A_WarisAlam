@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * F08 Moderasi (PBI-30): konfirmasi / bantahan warga atas sebuah laporan.
+ * Moderasi (PBI-30): konfirmasi / bantahan warga atas sebuah laporan.
  * Satu warga hanya punya satu suara per laporan (bisa diganti confirm ↔ dispute).
  * Tombol konfirmasi/bantah untuk warga dibuat di PBI-28 (Miftahul) memakai tabel ini.
  */

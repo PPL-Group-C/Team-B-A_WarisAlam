@@ -48,7 +48,7 @@ class DamageReportTest extends TestCase
             ->post(route('reports.store'), $this->payload())
             ->assertSessionHasNoErrors();
 
-        $this->assertDatabaseHas('damage_reports', ['status' => 'submitted', 'category' => 'vandalism', 'severity' => 3]);
+        $this->assertDatabaseHas('damage_reports', ['status' => 'pending', 'category' => 'vandalism', 'severity' => 3]);
         $this->assertDatabaseCount('report_photos', 1);
     }
 

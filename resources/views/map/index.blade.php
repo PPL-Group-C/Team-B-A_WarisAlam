@@ -4,17 +4,26 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Jelajah Peta - WarisAlam</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     @vite(['resources/css/app.css', 'resources/js/map.js'])
 </head>
-<body class="min-h-screen bg-stone-50 font-sans text-stone-800 antialiased">
+<body class="min-h-screen bg-stone-50 font-[Inter,system-ui,sans-serif] text-stone-800 antialiased">
     <header class="border-b border-stone-200 bg-white">
-        <div class="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3">
-            <div class="flex h-9 w-9 items-center justify-center rounded-lg bg-emerald-800 font-bold text-white">W</div>
-            <div>
-                <p class="font-semibold leading-tight text-emerald-900">WarisAlam</p>
-                <p class="text-xs text-stone-500">Konservasi Warisan Budaya &amp; Alam Indonesia</p>
-            </div>
+        <div class="mx-auto flex max-w-7xl px-4 py-3">
+            <a href="{{ url('/') }}" class="flex items-center gap-3">
+                {{-- Lucide "landmark", the same logo as layouts/app.blade.php (this page does not load lucide). --}}
+                <span class="grid h-9 w-9 place-items-center rounded-full bg-[#e8f4ec] text-[#05452b]">
+                    <svg class="h-5 w-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M4 18h16M12 2l8 5H4z"/></svg>
+                </span>
+                <span class="leading-tight text-[#0f2a1d]">
+                    <span class="block text-base font-bold text-[#05452b]">WarisAlam</span>
+                    <span class="block text-[11px]">Konservasi Warisan Budaya &amp; Alam Indonesia</span>
+                </span>
+            </a>
         </div>
+        <x-main-nav width="max-w-7xl px-4" />
     </header>
 
     <main class="mx-auto max-w-7xl px-4 py-6">
@@ -75,11 +84,11 @@
             </div>
 
             <p class="pointer-events-none absolute right-3 top-3 z-[1000] hidden rounded-full bg-white/90 px-3 py-1 text-xs text-stone-600 shadow md:block">
-                Geser: dua jari / drag &middot; Zoom: cubit / Ctrl + scroll
+                Geser: dua jari / tahan lalu tarik &middot; Perbesar: cubit / Ctrl + gulir
             </p>
 
             <div id="map-no-results" role="status" class="absolute inset-x-0 top-4 z-[1000] mx-auto hidden w-fit rounded-lg bg-white px-4 py-2 text-sm text-stone-700 shadow">
-                <b>No sites found.</b> Tidak ada situs yang cocok dengan filter. Coba ubah atau reset filter.
+                <b>Situs tidak ditemukan.</b> Tidak ada yang cocok dengan filter. Coba ubah atau reset filter.
             </div>
 
             <div id="map-error" class="absolute inset-x-0 top-4 z-[1000] mx-auto hidden w-fit rounded-lg bg-red-600 px-4 py-2 text-sm text-white shadow">
@@ -121,7 +130,7 @@
 
             <ol id="site-list" class="flex-1 space-y-2 overflow-y-auto p-3"></ol>
 
-            <p id="site-list-empty" class="hidden p-6 text-center text-sm text-stone-500">No sites found.</p>
+            <p id="site-list-empty" class="hidden p-6 text-center text-sm text-stone-500">Situs tidak ditemukan.</p>
         </aside>
         </div>
     </main>

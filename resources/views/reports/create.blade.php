@@ -9,11 +9,17 @@
 @endpush
 
 @section('content')
-<form method="POST" action="{{ route('reports.store') }}" enctype="multipart/form-data"
+<form method="POST" action="{{ $draft ? route('reports.update', $draft) : route('reports.store') }}" enctype="multipart/form-data"
       x-data="reportForm(@js($initial))"
       @keydown.enter="if ($event.target.tagName === 'INPUT') $event.preventDefault()"
       class="space-y-8">
     @csrf
+    @if ($draft)
+        @method('PUT')
+    @endif
+    <template x-for="id in removed" :key="id">
+        <input type="hidden" name="remove_photos[]" :value="id">
+    </template>
         <input type="hidden" name="latitude" :value="lat">
         <input type="hidden" name="longitude" :value="lng">
         <input type="hidden" name="gps_accuracy_m" :value="accuracy">
@@ -49,7 +55,7 @@
 
     {{-- Bagian 1 --}}
     <section>
-        <x-section-bar icon="map-pin" title="Bagian 1: Identifikasi Situs & Geospasial">AUTO_GEO_V3</x-section-bar>
+        <x-section-bar icon="map-pin" title="Bagian 1: Identifikasi Situs & Geospasial">Deteksi Lokasi</x-section-bar>
 
         <label for="site-search" class="mb-2 block text-sm font-medium">Pilih Situs Cagar Budaya / Warisan Alam <span class="text-red-600">*</span></label>
         <div class="relative" @click.outside="siteOpen = false">
@@ -113,7 +119,7 @@
 
             <p class="flex gap-2 rounded-lg bg-mint-200/60 px-3 py-2 text-xs">
                 <i data-lucide="shield-check" class="mt-0.5 h-4 w-4 shrink-0 text-forest"></i>
-                <span><b class="text-forest">Perlindungan Bukti Forensik:</b> Metadata EXIF foto otomatis dibaca sistem untuk validasi silang antara timestamp kamera dan koordinat satelit yang terlapor.</span>
+                <span><b class="text-forest">Perlindungan Bukti Forensik:</b> Metadata EXIF foto otomatis dibaca sistem untuk validasi silang antara waktu pada kamera dan koordinat satelit yang terlapor.</span>
             </p>
         </div>
     </section>
@@ -131,7 +137,7 @@
             <span class="grid h-12 w-12 place-items-center rounded-full bg-mint-200 text-forest"><i data-lucide="camera" class="h-6 w-6"></i></span>
             <span class="text-base font-semibold text-forest">Seret foto bukti atau ambil langsung kamera lapangan</span>
             <span class="text-xs">Mendukung format JPG atau PNG hingga 10MB per berkas. Maksimal 5 foto bukti dokumentasi.</span>
-            <span class="mt-1 flex flex-wrap justify-center gap-2 text-xs"><span class="rounded bg-white/70 px-2 py-1">Geotagging Aktif</span><span class="rounded bg-white/70 px-2 py-1">Otomatis Ekstraksi EXIF</span><span class="rounded bg-white/70 px-2 py-1">Anti-Manipulasi Metadata</span></span>
+            <span class="mt-1 flex flex-wrap justify-center gap-2 text-xs"><span class="rounded bg-white/70 px-2 py-1">Penanda Lokasi Aktif</span><span class="rounded bg-white/70 px-2 py-1">Otomatis Ekstraksi EXIF</span><span class="rounded bg-white/70 px-2 py-1">Anti-Manipulasi Metadata</span></span>
             <input x-ref="picker" type="file" name="photos[]" multiple accept="image/jpeg,image/png" class="sr-only"
                    @change="addFiles($event.target.files)">
         </label>
@@ -195,7 +201,7 @@
         <div class="mt-6 rounded-2xl bg-mint p-5">
             <div class="flex flex-wrap items-start justify-between gap-3">
                 <div>
-                    <h3 class="font-semibold">Skala Tingkat Keparahan (Severity Scale 1 - 5)</h3>
+                    <h3 class="font-semibold">Skala Tingkat Keparahan (1 - 5)</h3>
                     <p class="text-xs">Panduan Standar Mitigasi Cagar Budaya Kemendikbudristek &amp; KLHK</p>
                 </div>
                 <span class="rounded-full bg-forest px-3 py-1 text-xs font-semibold text-white"
@@ -223,7 +229,7 @@
 
     {{-- Bagian 4 --}}
     <section>
-        <x-section-bar icon="notebook-pen" title="Bagian 4: Deskripsi Rinci & Privasi">FORM_VERIF_READY</x-section-bar>
+        <x-section-bar icon="notebook-pen" title="Bagian 4: Deskripsi Rinci & Privasi">Langkah Terakhir</x-section-bar>
 
         <div class="mb-2 flex justify-between text-sm font-medium">
             <label for="description">Kronologi &amp; Rincian Temuan Lapangan <span class="text-red-600">*</span></label>
@@ -284,7 +290,14 @@ document.addEventListener('alpine:init', () => {
             siteQuery: '', siteOpen: false,
             lat: old.latitude ?? '', lng: old.longitude ?? '', accuracy: old.gps_accuracy_m ?? '',
             gpsState: 'idle', basemap: 'sat', locationSource: old.location_source ?? '',
-            photos: [], photoError: '', dragging: false,
+            // Photos already saved on the draft have an id and no file.
+            photos: cfg.savedPhotos.filter(p => !p.removed).map(p => ({
+                key: `saved-${p.id}`, id: p.id, url: p.url, name: p.name,
+                bytes: p.bytes, size: (p.bytes / 1048576).toFixed(1), takenAt: p.taken_at ?? '',
+                gps: p.latitude === null ? null : { latitude: Number(p.latitude), longitude: Number(p.longitude) },
+            })),
+            removed: cfg.savedPhotos.filter(p => p.removed).map(p => p.id),
+            photoError: '', dragging: false,
             category: old.category ?? '',
             severity: Number(old.severity ?? 3),
             description: old.description ?? '',
@@ -347,6 +360,7 @@ document.addEventListener('alpine:init', () => {
                 if (this.lat !== '') marker.addTo(map);
 
                 map.on('click', e => this.setPin(e.latlng.lat, e.latlng.lng, null, 'manual'));
+                if (this.locationSource) this.gpsState = this.locationSource === 'gps' ? 'ok' : this.locationSource;
                 marker.on('dragend', () => { const p = marker.getLatLng(); this.setPin(p.lat, p.lng, null, 'manual'); });
 
                 this.$watch('basemap', v => {
@@ -414,14 +428,16 @@ document.addEventListener('alpine:init', () => {
                 this.syncInput();
             },
             removePhoto(i) {
-                URL.revokeObjectURL(this.photos[i].url);
+                const photo = this.photos[i];
+                if (photo.id) this.removed.push(photo.id);
+                else URL.revokeObjectURL(photo.url);
                 this.photos.splice(i, 1);
                 this.syncInput();
             },
             // Keep the real <input type="file"> in sync so the browser submits exactly these files.
             syncInput() {
                 const dt = new DataTransfer();
-                this.photos.forEach(p => dt.items.add(Alpine.raw(p).file));
+                this.photos.filter(p => !p.id).forEach(p => dt.items.add(Alpine.raw(p).file));
                 this.$refs.picker.files = dt.files;
             },
             // Advisory only: the server re-validates EXIF on submit.

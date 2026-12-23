@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * F08 Moderasi (PBI-22): riwayat setiap perubahan status laporan.
+ * Moderasi (PBI-22): riwayat setiap perubahan status laporan.
  * Dibaca juga oleh timeline pelapor (Mumtaz) dan notifikasi (Fasya).
  */
 return new class extends Migration

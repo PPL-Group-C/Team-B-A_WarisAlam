@@ -13,11 +13,11 @@ use Tests\DuskTestCase;
  * Test case di sheet: TC.Moderasi.008 – TC.Moderasi.014.
  *
  * Strategi pengujian (E2E, black-box):
- * - Partisi aksi: setujui | tolak | konfirmasi selesai | batal (status tidak berubah).
+ * - Partisi aksi: setujui | tolak | konfirmasi selesai (catatan + foto bukti) | batal (status tidak berubah).
  * - Kondisi batas alasan tolak: "buram" (5 karakter, < 10 → tombol nonaktif) | alasan ≥ 10 karakter (terkirim).
- * - Partisi status: Menunggu Kurasi (Setujui/Tolak aktif) | Terverifikasi (nonaktif) | Dalam Penanganan (Konfirmasi Selesai).
+ * - Partisi status: Menunggu Verifikasi (Setujui/Tolak aktif) | Terverifikasi (nonaktif) | Dalam Penanganan (Konfirmasi Selesai).
  * - Severity: diubah moderator (Level 3 → 4) → nilai asli pelapor tetap tersimpan dan ditampilkan.
- * - Log kurasi: keputusan terbaru tampil di baris paling atas.
+ * - Riwayat tindakan moderasi: keputusan terbaru tampil di baris paling atas.
  *
  * Jalankan: php artisan dusk --filter=PBI23_ApproveRejectResolveTest
  */
@@ -35,7 +35,7 @@ class PBI23_ApproveRejectResolveTest extends DuskTestCase
             $browser->loginAs($this->moderator)
                 ->visit(new ModerationPage)
                 ->assertPresent('[data-selected-report="'.$report->id.'"]')
-                ->assertSee('Penyesuaian Verifikasi Moderator')
+                ->assertSee('Penilaian Moderator')
                 ->assertRadioSelected('severity', '3');
 
             $browser->chooseSeverity(4);
@@ -68,7 +68,7 @@ class PBI23_ApproveRejectResolveTest extends DuskTestCase
                 ->click('@reject')
                 ->waitFor('@reject-modal')
                 ->type('rejection_reason', 'buram')
-                ->assertSeeIn('@reject-modal', '5/10 karakter minimum')
+                ->assertSeeIn('@reject-modal', '5 karakter (minimal 10)')
                 ->assertButtonDisabled('@reject-submit')
                 ->type('rejection_reason', 'Foto buram, lokasi tidak terlihat jelas.')
                 ->assertButtonEnabled('@reject-submit')
@@ -96,10 +96,14 @@ class PBI23_ApproveRejectResolveTest extends DuskTestCase
             $browser->filter(['status' => ReportStatus::InProgress->value]);
             $browser->openReport($report->id);
 
+            // Sama dengan instansi (PBI-27): Selesai wajib disertai catatan dan foto bukti.
             $browser->assertSee('Konfirmasi Penyelesaian')
+                ->assertSee('Foto bukti penyelesaian')
                 ->type('resolution_note', 'Foto pasca-penanganan dari BPK menunjukkan coretan sudah dibersihkan.')
+                ->attach('evidence_photos[]', $this->evidenceFile())
+                ->waitFor('[data-testid="resolve-selected-files"]')
                 ->click('@resolve')
-                ->waitForText('Konfirmasi laporan '.ModerationPage::code($report->id).' selesai?')
+                ->waitForText('Konfirmasi penyelesaian laporan '.ModerationPage::code($report->id).'?')
                 ->waitForReload(fn (Browser $b) => $b->press('Ya, Selesai'))
                 ->assertSeeIn('@flash', ModerationPage::code($report->id));
 
@@ -108,6 +112,7 @@ class PBI23_ApproveRejectResolveTest extends DuskTestCase
         });
 
         $this->assertSame(ReportStatus::Resolved->value, $report->fresh()->status);
+        $this->assertSame(1, $report->statusHistories()->where('to_status', 'resolved')->firstOrFail()->photos()->count());
     }
 
     /** TC.Moderasi.011 */
@@ -119,7 +124,7 @@ class PBI23_ApproveRejectResolveTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($report) {
             $browser->loginAs($this->moderator)
                 ->visit(new ModerationPage)
-                ->assertSeeIn('@log', 'Belum ada tindakan kurasi.')
+                ->assertSeeIn('@log', 'Belum ada tindakan moderasi.')
                 ->type('moderator_note', 'Foto valid, lokasi sesuai.')
                 ->click('@approve')
                 ->waitFor('@approve-modal')
@@ -146,7 +151,7 @@ class PBI23_ApproveRejectResolveTest extends DuskTestCase
                 ->waitFor('@approve-modal')
                 ->within('@approve-modal', fn (Browser $modal) => $modal->press('Batal'))
                 ->waitUntilMissing('@approve-modal')
-                ->assertSeeIn('@detail', 'Status: Menunggu Kurasi')
+                ->assertSeeIn('@detail', 'Status: Menunggu Verifikasi')
                 ->assertPresent(ModerationPage::card($report->id));
         });
 
@@ -168,7 +173,7 @@ class PBI23_ApproveRejectResolveTest extends DuskTestCase
                 ->assertButtonDisabled('@approve')
                 ->assertButtonDisabled('@reject')
                 ->assertMissing('@duplicate-link')
-                ->assertSee('Setujui/Tolak hanya tersedia untuk laporan berstatus "Menunggu Kurasi".');
+                ->assertSee('Tombol Setujui dan Tolak hanya tersedia untuk laporan berstatus "Menunggu Verifikasi".');
         });
     }
 
@@ -193,7 +198,7 @@ class PBI23_ApproveRejectResolveTest extends DuskTestCase
             $browser->openReport($report->id);
             $browser->assertSeeIn('@detail', 'Level 4')
                 ->assertSeeIn('[data-testid="submitted-severity"]', 'Level 3')
-                ->assertSee('Sudah disesuaikan moderator menjadi Level 4.');
+                ->assertSee('Telah diubah oleh moderator menjadi Level 4.');
         });
 
         $report->refresh();

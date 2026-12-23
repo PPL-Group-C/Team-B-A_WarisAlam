@@ -2,14 +2,16 @@
     use App\Enums\ReportStatus;
     use App\Support\ReportPresenter;
 
-    $canApprove = in_array(ReportStatus::Verified, $allowedTransitions, true);
-    $canReject = in_array(ReportStatus::Rejected, $allowedTransitions, true);
+    // Laporan milik moderator sendiri harus diperiksa moderator lain.
+    $isOwnReport = $isOwnReport ?? false;
+    $canApprove = ! $isOwnReport && in_array(ReportStatus::Verified, $allowedTransitions, true);
+    $canReject = ! $isOwnReport && in_array(ReportStatus::Rejected, $allowedTransitions, true);
     $canResolve = in_array(ReportStatus::Resolved, $allowedTransitions, true);
     $code = ReportPresenter::code($report->id);
     $titles = collect(ReportPresenter::SEVERITY_TITLES)->map(fn ($t, $l) => "Level {$l}: {$t}");
 @endphp
 
-{{-- ===== Penyesuaian verifikasi + Setujui / Tolak ===== --}}
+{{-- ===== Penilaian moderator + Setujui / Tolak ===== --}}
 <section aria-labelledby="review-title"
          x-data="{
             severity: {{ (int) old('severity', $report->severity ?? 0) }},
@@ -23,15 +25,15 @@
         <input type="hidden" name="return_query" value="{{ $returnQuery }}">
 
         <h3 id="review-title" class="mb-3 flex items-center gap-2 font-bold">
-            <i data-lucide="sliders-horizontal" class="h-5 w-5 text-forest"></i> Penyesuaian Verifikasi Moderator
+            <i data-lucide="sliders-horizontal" class="h-5 w-5 text-forest"></i> Penilaian Moderator
         </h3>
 
         <fieldset @disabled(! $canApprove) class="disabled:opacity-60">
-            <legend class="sr-only">Verifikasi Tingkat Keparahan</legend>
+            <legend class="sr-only">Tingkat Kerusakan Menurut Moderator</legend>
             <div class="grid gap-4 sm:grid-cols-2">
-                {{-- Kiri: pill severity (Figma "Severity Adjustment Pills") --}}
+                {{-- Kiri: pilihan tingkat kerusakan (Figma "Severity Adjustment Pills") --}}
                 <div>
-                    <p class="mb-1.5 text-[13px] font-bold text-ink">Verifikasi Tingkat Keparahan (Severity Index):</p>
+                    <p class="mb-1.5 text-[13px] font-bold text-ink">Tingkat Kerusakan Menurut Moderator:</p>
                     <div class="inline-flex gap-1 rounded-lg bg-mint p-1">
                         @foreach (range(1, 5) as $level)
                             <label class="cursor-pointer">
@@ -49,31 +51,31 @@
                     @error('severity') <p class="mt-1 text-xs text-danger">{{ $message }}</p> @enderror
                 </div>
 
-                {{-- Kanan: di Figma berisi "Unit Balai Tujuan" (F09); di F08 diisi severity asli pelapor. --}}
+                {{-- Kanan: tingkat kerusakan asli dari pelapor. --}}
                 <div>
-                    <p class="mb-1.5 text-[13px] font-bold text-ink">Severity Diajukan Pelapor:</p>
+                    <p class="mb-1.5 text-[13px] font-bold text-ink">Tingkat Kerusakan Menurut Pelapor:</p>
                     @php $submitted = $report->severity_original ?? $report->severity; @endphp
                     <div class="rounded-lg bg-mint px-4 py-2.5 text-xs text-ink" data-testid="submitted-severity">
                         {{ ReportPresenter::severityLabel($submitted) }}
                     </div>
                     <p class="mt-1.5 text-xs text-ink-muted">
                         @if ($report->severity_original !== null && $report->severity_original !== $report->severity)
-                            Sudah disesuaikan moderator menjadi Level {{ $report->severity }}.
+                            Telah diubah oleh moderator menjadi Level {{ $report->severity }}.
                         @else
-                            Nilai asli disimpan bila moderator mengubah level.
+                            Nilai dari pelapor tetap disimpan apabila moderator mengubah tingkat kerusakan.
                         @endif
                     </p>
                 </div>
             </div>
 
-            <label for="moderator_note" class="mb-1.5 mt-4 block text-[13px] font-bold text-ink">Catatan Kurasi untuk Tim Pemugaran BPK: <span class="font-normal text-ink-muted">(opsional)</span></label>
+            <label for="moderator_note" class="mb-1.5 mt-4 block text-[13px] font-bold text-ink">Catatan untuk Instansi Penanggung Jawab: <span class="font-normal text-ink-muted">(opsional)</span></label>
             <textarea id="moderator_note" name="moderator_note" rows="4" maxlength="2000"
-                      placeholder="Mis: coretan cat semprot terverifikasi pada arca; rekomendasi pelarut non-destruktif."
+                      placeholder="Contoh: coretan cat semprot ditemukan pada arca; disarankan pembersihan dengan pelarut yang tidak merusak batu."
                       class="w-full rounded-xl border-0 bg-mint p-3 text-xs leading-relaxed text-ink shadow-sm outline-none focus:ring-2 focus:ring-forest">{{ old('moderator_note') }}</textarea>
             @error('moderator_note') <p class="mt-1 text-xs text-red-700">{{ $message }}</p> @enderror
         </fieldset>
 
-        {{-- Konsol keputusan (Figma: "Decision Action Console") --}}
+        {{-- Tombol keputusan (Figma: "Decision Action Console") --}}
         <div class="mt-4 flex flex-col gap-2 rounded-xl bg-mint p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
             <button type="button" @click="rejectOpen = true" @disabled(! $canReject) data-action="reject"
                     class="inline-flex items-center justify-center gap-1.5 rounded-lg bg-mint-100 px-4 py-2.5 text-[13px] font-bold text-danger hover:bg-danger-bg disabled:cursor-not-allowed disabled:opacity-50">
@@ -92,17 +94,22 @@
                 </button>
             </div>
         </div>
-        @unless ($canApprove || $canReject)
-            <p class="mt-2 text-xs text-[#0f2a1d]/60">Setujui/Tolak hanya tersedia untuk laporan berstatus "Menunggu Kurasi".</p>
-        @endunless
+        @if ($isOwnReport)
+            <p class="mt-2 flex items-start gap-1.5 rounded-lg bg-amber-50 px-3 py-2 text-xs text-amber-800" role="note" data-testid="own-report-notice">
+                <i data-lucide="user-x" class="mt-0.5 h-3.5 w-3.5 shrink-0"></i>
+                Ini laporan Anda sendiri. Laporan harus diperiksa moderator lain.
+            </p>
+        @elseif (! ($canApprove || $canReject))
+            <p class="mt-2 text-xs text-[#0f2a1d]/60">Tombol Setujui dan Tolak hanya tersedia untuk laporan berstatus "Menunggu Verifikasi".</p>
+        @endif
 
         {{-- Modal konfirmasi setujui --}}
         <div x-cloak x-show="confirmApprove" x-transition.opacity @keydown.escape.window="confirmApprove = false"
              class="fixed inset-0 z-40 grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="approve-title">
             <div @click.outside="confirmApprove = false" class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
                 <h4 id="approve-title" class="text-lg font-bold text-forest">Setujui laporan {{ $code }}?</h4>
-                <p class="mt-2 text-sm">Status akan berubah menjadi <strong>Terverifikasi</strong> dengan severity
-                    <strong x-text="'Level ' + severity"></strong>. Laporan siap diteruskan ke instansi.</p>
+                <p class="mt-2 text-sm">Status akan berubah menjadi <strong>Terverifikasi</strong> dengan tingkat kerusakan
+                    <strong x-text="'Level ' + severity"></strong>. Laporan selanjutnya diteruskan ke instansi.</p>
                 <div class="mt-5 flex justify-end gap-2">
                     <button type="button" @click="confirmApprove = false" class="rounded-lg px-4 py-2 text-sm hover:bg-mint">Batal</button>
                     <button type="submit" class="rounded-lg bg-forest px-4 py-2 text-sm font-semibold text-white hover:bg-forest-700">Ya, Setujui</button>
@@ -110,21 +117,21 @@
             </div>
         </div>
 
-        {{-- Modal alasan tolak (berbagi catatan kurasi di atas) --}}
+        {{-- Modal alasan penolakan (memakai catatan moderator di atas) --}}
         <div x-cloak x-show="rejectOpen" x-transition.opacity @keydown.escape.window="rejectOpen = false"
              class="fixed inset-0 z-40 grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true" aria-labelledby="reject-title">
             <div @click.outside="rejectOpen = false" class="w-full max-w-lg rounded-2xl bg-white p-6 shadow-xl">
                 <h4 id="reject-title" class="text-lg font-bold text-red-700">Tolak laporan {{ $code }}</h4>
                 <label for="rejection_reason" class="mb-1 mt-3 block text-sm font-semibold">Alasan penolakan <span class="text-red-700">*</span></label>
                 <textarea id="rejection_reason" name="rejection_reason" rows="4" maxlength="1000" x-model="reason"
-                          placeholder="Jelaskan alasannya. Alasan ini akan dibaca oleh pelapor."
+                          placeholder="Jelaskan alasan penolakan. Alasan ini akan dibaca oleh pelapor."
                           class="w-full rounded-xl border border-red-200 p-3 text-sm outline-none focus:ring-2 focus:ring-red-500"></textarea>
                 <div class="mt-1 flex justify-between text-xs">
                     <span class="text-red-700">@error('rejection_reason'){{ $message }}@enderror</span>
                     <span :class="reason.trim().length < 10 ? 'text-red-700' : 'text-[#0f2a1d]/60'"
-                          x-text="reason.trim().length + '/10 karakter minimum'"></span>
+                          x-text="reason.trim().length + ' karakter (minimal 10)'"></span>
                 </div>
-                <p class="mt-2 text-xs text-[#0f2a1d]/60">Alasan disimpan dan ditampilkan ke pelapor. Catatan kurasi (bila diisi) ikut tersimpan.</p>
+                <p class="mt-2 text-xs text-[#0f2a1d]/60">Alasan akan disimpan dan ditampilkan kepada pelapor. Catatan moderator (jika diisi) juga disimpan.</p>
                 <div class="mt-5 flex justify-end gap-2">
                     <button type="button" @click="rejectOpen = false" class="rounded-lg px-4 py-2 text-sm hover:bg-mint">Batal</button>
                     <button type="submit" formaction="{{ route('moderation.reject', $report) }}" :disabled="reason.trim().length < 10"
@@ -139,17 +146,34 @@
 
 {{-- ===== Konfirmasi Selesai (hanya status in_progress) ===== --}}
 @if ($canResolve)
-    <section x-data="{ confirmResolve: false }" class="rounded-xl border border-forest/15 p-4" aria-labelledby="resolve-title">
-        <form method="POST" action="{{ route('moderation.resolve', $report) }}">
+    <section x-data="{ confirmResolve: false, files: [] }" class="rounded-xl border border-forest/15 p-4" aria-labelledby="resolve-title">
+        <form method="POST" action="{{ route('moderation.resolve', $report) }}" enctype="multipart/form-data">
             @csrf
             <input type="hidden" name="return_query" value="{{ $returnQuery }}">
             <h3 id="resolve-title" class="flex items-center gap-2 font-bold"><i data-lucide="flag" class="h-5 w-5 text-forest"></i> Konfirmasi Penyelesaian</h3>
-            <p class="mt-1 text-xs text-[#0f2a1d]/60">Instansi sedang menangani laporan ini. Konfirmasi bila tindak lanjut sudah terbukti selesai.</p>
+            <p class="mt-1 text-xs text-[#0f2a1d]/60">Instansi sedang menangani laporan ini. Lakukan konfirmasi apabila tindak lanjut telah terbukti selesai. Aturannya sama dengan instansi: wajib catatan dan foto bukti.</p>
             <label for="resolution_note" class="mb-1 mt-3 block text-sm font-semibold">Catatan penyelesaian <span class="text-red-700">*</span></label>
             <textarea id="resolution_note" name="resolution_note" rows="3" maxlength="2000"
-                      placeholder="Mis: foto pasca-penanganan dari BPK menunjukkan coretan sudah dibersihkan."
+                      aria-describedby="resolution_note_public"
+                      placeholder="Contoh: foto setelah penanganan dari BPK menunjukkan coretan telah dibersihkan."
                       class="w-full rounded-xl border border-forest/15 p-3 text-sm outline-none focus:ring-2 focus:ring-forest">{{ old('resolution_note') }}</textarea>
+            <p id="resolution_note_public" class="mt-1 text-xs text-[#0f2a1d]/60">Catatan ini akan tampil di halaman publik laporan. Jangan isi informasi internal.</p>
             @error('resolution_note') <p class="mt-1 text-xs text-red-700">{{ $message }}</p> @enderror
+
+            <label for="resolve_evidence_photos" class="mb-1 mt-3 block text-sm font-semibold">Foto bukti penyelesaian <span class="text-red-700">*</span></label>
+            <input id="resolve_evidence_photos" name="evidence_photos[]" type="file" multiple accept="image/jpeg,image/png"
+                   @change="files = Array.from($event.target.files).map(f => f.name)"
+                   class="block w-full cursor-pointer rounded-xl border border-dashed border-forest/30 bg-white px-3 py-2.5 text-xs file:mr-3 file:rounded-lg file:border-0 file:bg-mint file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-forest">
+            <p class="mt-1 text-xs text-[#0f2a1d]/60">Format JPG atau PNG, maksimal 5 foto, masing-masing maksimal 10 MB.</p>
+            <template x-if="files.length > 0">
+                <ul class="mt-2 flex flex-wrap gap-1.5 text-[11px]" data-testid="resolve-selected-files">
+                    <template x-for="(name, index) in files" :key="index + '-' + name">
+                        <li class="rounded-full bg-mint px-2.5 py-0.5 font-medium text-forest" x-text="name"></li>
+                    </template>
+                </ul>
+            </template>
+            @error('evidence_photos') <p class="mt-1 text-xs text-red-700" role="alert">{{ $message }}</p> @enderror
+            @error('evidence_photos.*') <p class="mt-1 text-xs text-red-700" role="alert">{{ $message }}</p> @enderror
             <div class="mt-3 flex justify-end">
                 <button type="button" @click="confirmResolve = true" data-action="resolve"
                         class="inline-flex items-center gap-2 rounded-lg bg-forest px-5 py-2.5 text-sm font-semibold text-white hover:bg-forest-700">
@@ -160,7 +184,7 @@
             <div x-cloak x-show="confirmResolve" x-transition.opacity @keydown.escape.window="confirmResolve = false"
                  class="fixed inset-0 z-40 grid place-items-center bg-black/50 p-4" role="dialog" aria-modal="true">
                 <div @click.outside="confirmResolve = false" class="w-full max-w-md rounded-2xl bg-white p-6 shadow-xl">
-                    <h4 class="text-lg font-bold text-forest">Konfirmasi laporan {{ $code }} selesai?</h4>
+                    <h4 class="text-lg font-bold text-forest">Konfirmasi penyelesaian laporan {{ $code }}?</h4>
                     <p class="mt-2 text-sm">Status akan berubah menjadi <strong>Selesai</strong> dan tidak dapat diubah lagi.</p>
                     <div class="mt-5 flex justify-end gap-2">
                         <button type="button" @click="confirmResolve = false" class="rounded-lg px-4 py-2 text-sm hover:bg-mint">Batal</button>

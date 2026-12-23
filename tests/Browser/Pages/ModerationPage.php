@@ -6,7 +6,7 @@ use App\Support\ReportPresenter;
 use Laravel\Dusk\Browser;
 
 /**
- * F08 Moderasi Laporan: dasbor antrean moderator (/moderasi).
+ * Moderasi laporan: dasbor antrean moderator (/moderasi).
  */
 class ModerationPage extends Page
 {
@@ -20,7 +20,7 @@ class ModerationPage extends Page
     public function assert(Browser $browser): void
     {
         $browser->assertPathIs('/moderasi')
-            ->assertSee('Dasbor Moderasi Laporan Sains Warga');
+            ->assertSee('Dasbor Moderasi Laporan Kerusakan');
     }
 
     /**
@@ -33,7 +33,7 @@ class ModerationPage extends Page
             '@queue' => '[aria-labelledby="queue-title"]',
             '@queue-total' => '[data-testid="queue-total"]',
             '@detail' => '[data-selected-report]',
-            '@credibility' => 'aside[aria-label="Kredibilitas pelapor"]',
+            '@credibility' => 'aside[aria-label="Rekam jejak pelapor"]',
             '@approve' => '[data-action="approve"]',
             '@reject' => '[data-action="reject"]',
             '@resolve' => '[data-action="resolve"]',

@@ -1,14 +1,16 @@
 @php
     use App\Enums\ReportStatus;
     use App\Support\ReportPresenter;
+    use App\Support\ReportPriority;
 
     $thumb = $report->photos->first();
     $similar = $candidateMap[$report->id] ?? [];
     $status = $report->statusEnum();
     $isPending = $status === ReportStatus::Pending;
+    $priority = ReportPriority::level($report->priority_score);
     $initials = str($report->user?->name ?? '?')->explode(' ')->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->join('');
 
-    // Kotak "Terdeteksi Duplikat" hanya di kartu terpilih; datanya dari panel detail
+    // Kotak "Kemungkinan Duplikat" hanya di kartu terpilih; datanya dari panel detail
     // ($selected, $candidates) supaya tidak menambah query per kartu.
     $match = $active && $isPending ? ($candidates->first() ?? null) : null;
     $detail = $active ? $selected : null;
@@ -32,13 +34,20 @@
                     <i data-lucide="link" class="h-3 w-3"></i> Duplikat dari {{ ReportPresenter::code($report->duplicate_of_id) }}
                 </span>
             @elseif ($similar)
-                <span class="rounded-full bg-leaf px-2 py-0.5 text-[10px] font-semibold text-sage" data-testid="candidate-badge">Kandidat Duplikat</span>
+                <span class="rounded-full bg-leaf px-2 py-0.5 text-[10px] font-semibold text-sage" data-testid="candidate-badge">Kemungkinan Duplikat</span>
             @endif
             @if ($status && ! $isPending)
                 <span class="rounded-full px-2 py-0.5 text-[10px] font-semibold {{ $status->badgeClasses() }}">{{ $status->label() }}</span>
             @endif
         </div>
         <div class="flex shrink-0 flex-col items-end gap-1">
+            @if ($isPending)
+                <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-bold {{ ReportPriority::badge($priority) }}"
+                      data-testid="priority-badge" data-priority="{{ $priority }}" title="{{ ReportPriority::explanation() }}">
+                    @if ($priority === ReportPriority::HIGH)<i data-lucide="siren" class="h-3 w-3"></i>@endif
+                    {{ ReportPriority::label($priority) }}
+                </span>
+            @endif
             <span class="inline-flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-bold {{ ReportPresenter::severityBadge($report->severity) }}">
                 @if ($report->severity >= 4)<i data-lucide="triangle-alert" class="h-3 w-3"></i>@endif
                 {{ ReportPresenter::severityLabel($report->severity) }}
@@ -69,17 +78,17 @@
                      class="h-14 w-14 shrink-0 rounded-md bg-white object-cover">
             @endif
             <div class="min-w-0 text-[11px]">
-                <p class="flex items-center gap-1 text-sm font-bold text-red-700"><i data-lucide="copy" class="h-4 w-4"></i> Terdeteksi Duplikat</p>
+                <p class="flex items-center gap-1 text-sm font-bold text-red-700"><i data-lucide="copy" class="h-4 w-4"></i> Kemungkinan Duplikat</p>
                 <p class="text-[#0f2a1d]/80">
-                    Cocok dengan {{ ReportPresenter::code($match['report']->id) }} dalam radius {{ ReportPresenter::meters($match['distance']) }}
-                    &amp; selisih {{ ReportPresenter::duration(abs($match['seconds'])) }}.
+                    Mirip dengan {{ ReportPresenter::code($match['report']->id) }}: jarak {{ ReportPresenter::meters($match['distance']) }},
+                    selisih waktu {{ ReportPresenter::duration(abs($match['seconds'])) }}.
                 </p>
                 <p class="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-forest">
                     @if ($detail?->gps_accuracy_m)
-                        <span class="inline-flex items-center gap-1"><i data-lucide="locate-fixed" class="h-3 w-3"></i> GPS Valid (±{{ $detail->gps_accuracy_m }}m)</span>
+                        <span class="inline-flex items-center gap-1"><i data-lucide="locate-fixed" class="h-3 w-3"></i> Lokasi GPS Akurat (±{{ $detail->gps_accuracy_m }} m)</span>
                     @endif
                     @if ($detail?->photos->contains('exif_valid', true))
-                        <span class="inline-flex items-center gap-1"><i data-lucide="image" class="h-3 w-3"></i> EXIF Asli</span>
+                        <span class="inline-flex items-center gap-1"><i data-lucide="image" class="h-3 w-3"></i> Metadata Foto Asli</span>
                     @endif
                 </p>
             </div>
@@ -106,13 +115,13 @@
 
         <span class="ml-auto shrink-0 whitespace-nowrap">
             @if ($active)
-                <span class="rounded bg-mint-100 px-2 py-0.5 text-[11px] font-bold text-forest">Sedang Dinilai →</span>
+                <span class="rounded bg-mint-100 px-2 py-0.5 text-[11px] font-bold text-forest">Sedang Diperiksa →</span>
             @elseif ($similar && ! $report->duplicate_of_id)
                 <span class="inline-flex items-center gap-1 text-[11px] font-medium text-sage">
-                    <i data-lucide="link" class="h-3 w-3"></i> Mirip {{ ReportPresenter::code($similar[0]) }}@if (count($similar) > 1) +{{ count($similar) - 1 }}@endif
+                    <i data-lucide="link" class="h-3 w-3"></i> Mirip dengan {{ ReportPresenter::code($similar[0]) }}@if (count($similar) > 1) +{{ count($similar) - 1 }}@endif
                 </span>
             @elseif ($isPending)
-                <span class="font-semibold text-forest">Siap Kurasi</span>
+                <span class="font-semibold text-forest">Siap Diperiksa</span>
             @endif
         </span>
     </div>

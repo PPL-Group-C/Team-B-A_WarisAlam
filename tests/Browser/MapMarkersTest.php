@@ -102,6 +102,38 @@ class MapMarkersTest extends DuskTestCase
         });
     }
 
+    public function test_one_failed_tile_does_not_show_the_map_error(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $fake = MapPage::fakeTiles($browser, 'n === 1');
+
+            try {
+                $browser->visit(new MapPage)
+                    ->waitForMarkers()
+                    ->waitFor('.leaflet-tile-loaded')
+                    ->pause(500)
+                    ->assertMissing('@error');
+            } finally {
+                MapPage::removeSitesResponse($browser, $fake);
+            }
+        });
+    }
+
+    public function test_shows_error_when_every_tile_fails(): void
+    {
+        $this->browse(function (Browser $browser) {
+            $fake = MapPage::fakeTiles($browser, 'true');
+
+            try {
+                $browser->visit(new MapPage)
+                    ->waitFor('@error')
+                    ->assertSeeIn('@error', 'Peta gagal dimuat');
+            } finally {
+                MapPage::removeSitesResponse($browser, $fake);
+            }
+        });
+    }
+
     /**
      * NFR-01: the map with 100 sites is ready within 3 seconds.
      */

@@ -14,7 +14,7 @@
 @endphp
 
 @section('content')
-<nav aria-label="Breadcrumb" class="mb-4 text-xs">
+<nav aria-label="Jejak halaman" class="mb-4 text-xs">
     <ol class="flex flex-wrap items-center gap-1.5">
         <li><a href="{{ url('/map') }}" class="text-forest hover:underline">Jelajahi Peta</a></li>
         <li aria-hidden="true">/</li>
@@ -201,7 +201,7 @@
             </ul>
 
             <p class="mt-3 text-[11px] leading-relaxed">
-                Skor dihitung dari laporan terverifikasi: severity &times; bobot verifikasi &times; 0,5<sup>(umur hari / 30)</sup>.
+                Skor dihitung dari laporan terverifikasi: tingkat keparahan &times; bobot verifikasi &times; 0,5<sup>(umur hari / 30)</sup>. Laporan yang sudah selesai ditangani tidak dihitung.
                 @if ($scoreUpdatedAt)
                     Diperbarui {{ $scoreUpdatedAt->diffForHumans() }}.
                 @endif
@@ -224,18 +224,17 @@
         </section>
 
         {{-- Aksi --}}
-        <section class="space-y-2">
-            @if (Route::has('reports.create'))
-                <a href="{{ route('reports.create') }}"
-                   class="flex w-full items-center justify-center gap-2 rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-700">
-                    <i data-lucide="siren" class="h-4 w-4"></i>Laporkan Kerusakan
-                </a>
-            @endif
-            <button type="button" disabled title="Fitur adopsi hadir di Sprint 2"
-                    class="flex w-full cursor-not-allowed items-center justify-center gap-2 rounded-lg border border-forest/30 px-4 py-2.5 text-sm font-semibold text-forest/60">
-                <i data-lucide="heart-handshake" class="h-4 w-4"></i>Adopsi Situs (segera hadir)
-            </button>
-        </section>
+        @if (Route::has('reports.create'))
+            <a href="{{ route('reports.create') }}"
+               class="flex w-full items-center justify-center gap-2 rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-700">
+                <i data-lucide="siren" class="h-4 w-4"></i>Laporkan Kerusakan
+            </a>
+        @endif
+
+        {{-- Sprint 2 — PBI-37..39: adopsi, check-in GPS, Site Guardian --}}
+        @include('sites.partials.adoption-card')
+
+        @include('donations.site-section')
 
         {{-- Lokasi --}}
         <section aria-labelledby="lokasi-title" class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-forest/10">

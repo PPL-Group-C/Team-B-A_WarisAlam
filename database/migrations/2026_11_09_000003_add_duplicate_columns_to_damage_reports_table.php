@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * F08 Moderasi (PBI-24): tautan laporan duplikat ke laporan induknya.
+ * Moderasi (PBI-24): tautan laporan duplikat ke laporan induknya.
  * rejected_as_duplicate menandai penolakan karena duplikat, supaya fitur
  * reputasi (F10) tidak mengurangi poin pelapornya.
  */

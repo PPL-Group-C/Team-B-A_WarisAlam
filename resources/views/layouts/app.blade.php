@@ -40,50 +40,32 @@
             </span>
         </a>
 
-        <div class="relative hidden max-w-md flex-1 md:block">
+        <form method="GET" action="{{ route('map.index') }}" role="search" class="relative hidden max-w-md flex-1 md:block">
             <i data-lucide="search" class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2"></i>
-            <input type="search" placeholder="Cari situs cagar budaya &amp; warisan alam (misal: Borobudur, Sangiran)"
+            <input type="search" name="q" aria-label="Cari situs" placeholder="Cari situs cagar budaya &amp; warisan alam (misal: Borobudur, Sangiran)"
                    class="w-full rounded-lg bg-mint py-2 pl-9 pr-3 text-xs outline-none focus:ring-2 focus:ring-forest">
-        </div>
+        </form>
 
-        <div class="flex items-center gap-5">
-            <button type="button" class="relative" aria-label="Notifikasi">
-                <i data-lucide="bell" class="h-5 w-5"></i>
-            </button>
-            <div class="flex items-center gap-2">
-                <span class="grid h-9 w-9 place-items-center rounded-full bg-forest text-sm font-semibold text-white">
-                    {{ str(auth()->user()->name ?? 'W')->substr(0, 1)->upper() }}
-                </span>
-                <span class="hidden text-xs leading-tight sm:block">
-                    <span class="block font-semibold">{{ auth()->user()->name ?? 'Relawan' }}</span>
-                    <span class="block text-forest">Relawan</span>
-                </span>
+        @auth
+            <div class="flex items-center gap-5">
+                <x-notification-bell />
+                <div class="flex items-center gap-2">
+                    <span class="grid h-9 w-9 place-items-center rounded-full bg-forest text-sm font-semibold text-white">
+                        {{ str(auth()->user()->name)->substr(0, 1)->upper() }}
+                    </span>
+                    <span class="hidden text-xs leading-tight sm:block">
+                        <span class="block font-semibold">{{ auth()->user()->name }}</span>
+                        @php($pts = (int) auth()->user()->reputation_points)
+                        <a href="{{ route('reputation.index') }}" class="block text-forest hover:underline">
+                            {{ number_format(\App\Support\Reputation::score($pts)) }} Poin &bull; {{ \App\Support\Reputation::tier($pts) }}
+                        </a>
+                    </span>
+                </div>
             </div>
-        </div>
+        @endauth
     </div>
 
-    {{-- Gate the last three links by role (@can / middleware) once roles exist. --}}
-    <nav class="border-t border-forest/10">
-        <ul class="mx-auto flex max-w-6xl gap-8 overflow-x-auto px-6 text-sm">
-            @foreach ([
-                ['Jelajahi Peta', '#', false],
-                ['Lapor Kerusakan', route('reports.create'), request()->routeIs('reports.*')],
-                ['Detail Situs', '#', false],
-                ['Laporan Saya', '#', false],
-                ['Adopsi & Check-in', '#', false],
-                ['Moderasi', '#', false],
-                ['Petugas BPK/BKSDA', '#', false],
-                ['Admin & Statistik', '#', false],
-            ] as [$label, $href, $active])
-                <li>
-                    <a href="{{ $href }}"
-                       class="block whitespace-nowrap border-b-2 py-3 {{ $active ? 'border-forest font-semibold text-forest' : 'border-transparent' }}">
-                        {{ $label }}
-                    </a>
-                </li>
-            @endforeach
-        </ul>
-    </nav>
+    <x-main-nav />
 </header>
 
 <main class="mx-auto max-w-6xl px-6 py-6">
@@ -91,19 +73,14 @@
 </main>
 
 <footer class="mt-12 bg-mint">
-    <div class="mx-auto grid max-w-6xl gap-8 px-6 py-10 text-sm md:grid-cols-[2fr_1fr_1fr]">
+    <div class="mx-auto grid max-w-6xl gap-8 px-6 py-10 text-sm md:grid-cols-[2fr_1fr]">
         <div>
             <p class="mb-2 flex items-center gap-2 text-lg font-bold text-forest"><i data-lucide="landmark" class="h-5 w-5"></i>WarisAlam Nusantara</p>
             <p class="max-w-md text-xs leading-relaxed">Sistem Informasi Terpadu Pemantauan &amp; Pelestarian Cagar Budaya dan Warisan Alam Berbasis Partisipasi Publik. Dirancang untuk mempercepat respon pemulihan kerusakan dan mitigasi ancaman lingkungan cagar budaya Indonesia.</p>
         </div>
         <div>
             <p class="mb-2 text-base font-bold text-forest">Modul Navigasi</p>
-            <ul class="space-y-1 text-xs"><li>Katalog Cagar Budaya</li><li>Peta Kerusakan Spasial</li><li>Standar SOP Pelaporan Cepat</li><li>Buku Panduan Relawan</li></ul>
-        </div>
-        <div>
-            <p class="mb-2 text-base font-bold text-forest">Bantuan</p>
-            <p class="text-xs">Pusat Layanan Darurat Cagar:</p>
-            <p class="text-xs font-semibold text-forest">0800-1-WARISAN (Bebas Pulsa)</p>
+            <ul class="space-y-1 text-xs"><li><a href="{{ route('map.index') }}#site-list-title" class="hover:underline">Katalog Cagar Budaya</a></li><li><a href="{{ route('map.index') }}" class="hover:underline">Peta Kerusakan Spasial</a></li></ul>
         </div>
     </div>
     <div class="mx-auto max-w-6xl border-t border-forest/10 px-6 py-4 text-xs">&copy; {{ date('Y') }} WarisAlam &bull; Kolaborasi Pemantauan Budaya &amp; Konservasi Alam Indonesia</div>

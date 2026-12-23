@@ -10,7 +10,11 @@ class StoreDamageReportRequest extends FormRequest
 {
     public function authorize(): bool
     {
-        return true; // the route is already behind the "auth" middleware
+        // The route is already behind "auth". When updating, only the owner of a draft gets in.
+        $report = $this->route('report');
+        abort_if($report && ! $report->isDraftOf($this->user()), 404);
+
+        return true;
     }
 
     public function isDraft(): bool
@@ -23,6 +27,12 @@ class StoreDamageReportRequest extends FormRequest
         // A draft only needs a site; everything else is enforced on final submit.
         $need = $this->isDraft() ? 'nullable' : 'required';
 
+        // Photos already saved on the draft count towards "at least 1" and "at most 5".
+        $report = $this->route('report');
+        $kept = $report
+            ? $report->photos()->whereKeyNot((array) $this->input('remove_photos', []))->count()
+            : 0;
+
         return [
             'heritage_site_id' => ['required', 'exists:heritage_sites,id'],
             'latitude' => [$need, 'numeric', 'between:-90,90'],
@@ -30,7 +40,9 @@ class StoreDamageReportRequest extends FormRequest
             'gps_accuracy_m' => ['nullable', 'integer', 'min:0'],
             'location_source' => ['nullable', 'in:site,exif,gps,manual'],
 
-            'photos' => [$need, 'array', 'max:5'],
+            'photos' => [$kept ? 'nullable' : $need, 'array', 'max:'.(5 - $kept)],
+            'remove_photos' => ['nullable', 'array'],
+            'remove_photos.*' => ['integer'],
             'photos.*' => ['image', 'mimes:jpg,jpeg,png', 'max:10240'], // 10 MB, in KB
 
             'category' => [$need, Rule::enum(DamageCategory::class)],

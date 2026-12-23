@@ -21,12 +21,12 @@ class LoginTest extends DuskTestCase
             $browser->driver->manage()->deleteAllCookies();
 
             $browser->visit('/admin/login')
-                ->waitForText('Sign in')
+                ->waitForText('Masuk ke akun Anda')
                 ->type('input[type="email"]', 'admin@warisalam.test')
                 ->type('input[type="password"]', 'password')
-                ->press('Sign in')
-                ->waitForLocation('/admin', 10)
-                ->assertPathIs('/admin')
+                ->press('Masuk')
+                ->waitForLocation('/admin/users', 10)
+                ->assertPathIs('/admin/users')
                 ->assertSee('WarisAlam');
         });
     }
@@ -43,10 +43,10 @@ class LoginTest extends DuskTestCase
             $browser->driver->manage()->deleteAllCookies();
 
             $browser->visit('/admin/login')
-                ->waitForText('Sign in')
+                ->waitForText('Masuk ke akun Anda')
                 ->type('input[type="email"]', 'usertest@warisalam.test')
                 ->type('input[type="password"]', 'password')
-                ->press('Sign in')
+                ->press('Masuk')
                 ->pause(2000)
                 ->assertPathIs('/admin/login');
         });

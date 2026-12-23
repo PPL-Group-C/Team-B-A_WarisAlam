@@ -22,7 +22,7 @@ enum ReportStatus: string
     public function label(): string
     {
         return match ($this) {
-            self::Pending => 'Menunggu Kurasi',
+            self::Pending => 'Menunggu Verifikasi',
             self::Verified => 'Terverifikasi',
             self::Rejected => 'Ditolak',
             self::Forwarded => 'Diteruskan',
