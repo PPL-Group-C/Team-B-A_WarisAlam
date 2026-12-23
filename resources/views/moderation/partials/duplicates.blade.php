@@ -148,7 +148,7 @@
                 <input id="duplicate_note" name="duplicate_note" maxlength="2000" value="{{ old('duplicate_note') }}"
                        class="w-full rounded-lg border border-forest/15 px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-forest">
 
-                <p class="mt-2 text-[11px] text-[#0f2a1d]/60">Laporan ini akan berstatus <strong>Ditolak</strong> dengan alasan otomatis "Duplikat dari laporan #…". Penolakan karena duplikat tidak mengurangi poin reputasi pelapor.</p>
+                <p class="mt-2 text-[11px] text-[#0f2a1d]/60">Laporan ini akan berstatus <strong>Ditolak</strong> dengan alasan otomatis "Duplikat dari laporan #…". Poin reputasi pelapor berkurang 2.</p>
                 <div class="mt-3 flex justify-end">
                     <button type="button" @click="confirm = true" :disabled="!parent" data-action="duplicate"
                             class="inline-flex items-center gap-2 rounded-lg border border-forest/30 bg-mint px-4 py-2 text-sm font-semibold text-forest hover:bg-mint-200 disabled:cursor-not-allowed disabled:opacity-50">

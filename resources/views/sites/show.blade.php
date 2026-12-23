@@ -201,7 +201,7 @@
             </ul>
 
             <p class="mt-3 text-[11px] leading-relaxed">
-                Skor dihitung dari laporan terverifikasi: tingkat keparahan &times; bobot verifikasi &times; 0,5<sup>(umur hari / 30)</sup>.
+                Skor dihitung dari laporan terverifikasi: tingkat keparahan &times; bobot verifikasi &times; 0,5<sup>(umur hari / 30)</sup>. Laporan yang sudah selesai ditangani tidak dihitung.
                 @if ($scoreUpdatedAt)
                     Diperbarui {{ $scoreUpdatedAt->diffForHumans() }}.
                 @endif
