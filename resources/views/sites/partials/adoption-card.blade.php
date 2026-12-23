@@ -10,8 +10,8 @@
 @endphp
 
 <section id="adopsi" aria-labelledby="adopsi-title" data-testid="adoption-card"
-         class="scroll-mt-4 rounded-2xl bg-white p-5 shadow-sm ring-1 ring-forest/10">
-    <h2 id="adopsi-title" class="mb-3 flex items-center gap-2 text-sm font-semibold text-forest">
+         class="scroll-mt-4 wa-card">
+    <h2 id="adopsi-title" class="mb-3 wa-h2 flex items-center gap-2">
         <i data-lucide="heart-handshake" class="h-4 w-4"></i>Adopsi &amp; Check-in
     </h2>
 
@@ -36,24 +36,24 @@
 
     @if (! $user)
         {{-- Tamu --}}
-        <p class="text-xs leading-relaxed">
+        <p class="wa-meta">
             Adopsi situs ini untuk mengikuti kondisinya, lalu check-in dengan GPS setiap kali berkunjung.
         </p>
         @if ($adoption['signInUrl'])
             <a href="{{ $adoption['signInUrl'] }}"
-               class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg border border-forest px-4 py-2.5 text-sm font-semibold text-forest hover:bg-mint">
+               class="mt-3 wa-btn wa-btn--outline w-full">
                 <i data-lucide="log-in" class="h-4 w-4"></i>Masuk untuk Mengadopsi
             </a>
         @endif
     @elseif (! $adopted)
         {{-- PBI-37: belum mengadopsi --}}
-        <p class="text-xs leading-relaxed">
+        <p class="wa-meta">
             Adopsi situs ini untuk mengikuti kondisinya. Setelah mengadopsi, kamu bisa check-in dengan GPS saat berkunjung.
         </p>
         <form method="POST" action="{{ route('sites.adopt', $site) }}" class="mt-3">
             @csrf
             <button type="submit" data-testid="adopt-button"
-                    class="flex w-full items-center justify-center gap-2 rounded-lg border border-forest px-4 py-2.5 text-sm font-semibold text-forest hover:bg-mint">
+                    class="wa-btn wa-btn--outline w-full">
                 <i data-lucide="heart-handshake" class="h-4 w-4"></i>Adopsi Situs Ini
             </button>
         </form>
@@ -72,7 +72,7 @@
                 <input type="hidden" name="longitude" x-ref="longitude">
                 <input type="hidden" name="accuracy" x-ref="accuracy">
                 <button type="submit" data-testid="check-in-button" :disabled="busy || done" @disabled($adoption['checkedInToday'])
-                        class="flex w-full items-center justify-center gap-2 rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-700 disabled:cursor-not-allowed disabled:opacity-60">
+                        class="wa-btn w-full">
                     <i data-lucide="map-pin-check" class="h-4 w-4"></i>
                     <span x-text="busy ? 'Membaca lokasi GPS…' : (done ? 'Sudah Check-in Hari Ini' : 'Check-in di Lokasi')">
                         {{ $adoption['checkedInToday'] ? 'Sudah Check-in Hari Ini' : 'Check-in di Lokasi' }}
@@ -80,17 +80,17 @@
                 </button>
             </form>
             <p x-show="error" x-text="error" x-cloak role="alert" class="mt-2 text-xs text-red-700"></p>
-            <p class="mt-2 text-[11px] leading-relaxed">
+            <p class="mt-2 text-xs leading-relaxed">
                 Check-in hanya sah dalam radius <b data-testid="checkin-radius">{{ $radius }}</b> dari titik situs, sekali per hari.
             </p>
 
             <dl class="mt-3 grid grid-cols-2 gap-2 text-center">
                 <div class="rounded-lg bg-mint px-2 py-2">
-                    <dt class="text-[10px] uppercase tracking-wide">Check-in Kamu</dt>
+                    <dt class="text-xs">Check-in Kamu</dt>
                     <dd class="text-lg font-bold text-forest" data-testid="my-checkins">{{ $adoption['checkInCount'] }}</dd>
                 </div>
                 <div class="rounded-lg bg-mint px-2 py-2">
-                    <dt class="text-[10px] uppercase tracking-wide">Terakhir</dt>
+                    <dt class="text-xs">Terakhir</dt>
                     <dd class="pt-1 text-xs font-semibold text-forest">
                         {{ $lastCheckIn ? $lastCheckIn->created_at->locale('id')->diffForHumans(['options' => \Carbon\CarbonInterface::JUST_NOW]) : 'Belum pernah' }}
                     </dd>
@@ -108,13 +108,13 @@
                 </p>
             @else
                 <p class="text-xs font-semibold text-forest">Menuju badge Site Guardian</p>
-                <p class="mt-0.5 text-[11px]">Penuhi salah satu syarat di bawah ini.</p>
+                <p class="mt-0.5 text-xs">Penuhi salah satu syarat di bawah ini.</p>
                 @foreach ([
                     ['Check-in', $progress['checkins'], $progress['min_checkins']],
                     ['Laporan terverifikasi', $progress['reports'], $progress['min_reports']],
                 ] as [$label, $value, $target])
                     <div class="mt-2">
-                        <div class="flex justify-between text-[11px]">
+                        <div class="flex justify-between text-xs">
                             <span>{{ $label }}</span>
                             <span class="font-semibold">{{ min($value, $target) }}/{{ $target }}</span>
                         </div>
@@ -129,7 +129,7 @@
 
     @if ($adopted)
         <div class="mt-4 flex items-center justify-between gap-2 border-t border-forest/10 pt-3 text-xs">
-            <a href="{{ route('adoptions.index') }}" class="font-semibold text-forest hover:underline">Situs adopsiku &rarr;</a>
+            <a href="{{ route('adoptions.index') }}" class="font-semibold text-forest hover:underline">Situs adopsiku</a>
             <form method="POST" action="{{ route('sites.unadopt', $site) }}"
                   onsubmit="return confirm('Berhenti mengadopsi situs ini? Riwayat check-in dan badge tetap tersimpan.')">
                 @csrf
@@ -143,8 +143,8 @@
 
 {{-- PBI-39: daftar Site Guardian situs ini --}}
 <section aria-labelledby="guardian-title" data-testid="guardian-list"
-         class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-forest/10">
-    <h2 id="guardian-title" class="mb-3 flex items-center justify-between gap-2 text-sm font-semibold text-forest">
+         class="wa-card">
+    <h2 id="guardian-title" class="mb-3 wa-h2 flex items-center justify-between gap-2">
         <span class="flex items-center gap-2"><i data-lucide="shield-check" class="h-4 w-4"></i>Site Guardian</span>
         <span class="rounded-full bg-mint px-2 py-0.5 text-xs">{{ $guardians->count() }}</span>
     </h2>
@@ -154,11 +154,11 @@
             <span class="grid h-7 w-7 place-items-center rounded-full bg-amber-100 text-amber-700"><i data-lucide="shield" class="h-3.5 w-3.5"></i></span>
             <span class="min-w-0">
                 <span class="block truncate font-semibold">{{ $badge->user?->name ?? 'Warga' }}</span>
-                <span class="block text-[11px]">{{ $badge->reasonLabel() }} &middot; sejak {{ $badge->awarded_at->locale('id')->translatedFormat('j M Y') }}</span>
+                <span class="block text-xs">{{ $badge->reasonLabel() }}, sejak {{ $badge->awarded_at->locale('id')->translatedFormat('j M Y') }}</span>
             </span>
         </p>
     @empty
-        <p class="text-xs leading-relaxed">
+        <p class="wa-meta">
             Belum ada Site Guardian di situs ini. Badge diberikan setelah
             {{ config('adoption.guardian.min_checkins') }} kali check-in atau
             {{ config('adoption.guardian.min_verified_reports') }} laporan terverifikasi di situs ini.

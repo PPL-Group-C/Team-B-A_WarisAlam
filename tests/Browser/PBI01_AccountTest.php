@@ -53,7 +53,7 @@ class PBI01_AccountTest extends DuskTestCase
         $user = $this->userWithRole('warga', ['is_active' => true, 'email' => self::EMAIL]);
 
         $this->browse(function (Browser $browser) use ($user) {
-            $browser->loginAs($user)->visit('/map')->clickLink('Profil')
+            $browser->loginAs($user)->visit('/map')->click('.wa-account summary')->clickLink('Profil')
                 ->waitFor('[id="form.name"]')
                 ->assertSee('Poin reputasi')
                 ->type('[id="form.name"]', 'Nama Diganti')

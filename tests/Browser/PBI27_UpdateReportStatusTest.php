@@ -59,16 +59,16 @@ class PBI27_UpdateReportStatusTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($officer, $report) {
             $browser->loginAs($officer)
                 ->visit(new AgencyPage(['report' => $report->id]))
-                ->assertSeeIn('[data-testid="next-status-badge"]', 'Diteruskan → Dalam Penanganan')
+                ->assertSeeIn('[data-testid="next-status-badge"]', 'Diteruskan menjadi Dalam Penanganan')
                 ->assertSee('(opsional)');
 
             $this->submitStatus($browser, self::NOTE_PROGRESS, 'Tandai Dalam Penanganan');
 
             $browser->assertSeeIn('[data-flash="success"]', 'Laporan '.AgencyPage::code($report->id).' diperbarui menjadi Dalam Penanganan.')
-                ->assertSeeIn('@detail', 'Diteruskan → Dalam Penanganan')
+                ->assertSeeIn('@detail', 'Diteruskan menjadi Dalam Penanganan')
                 ->assertSeeIn('@detail', self::NOTE_PROGRESS)
                 ->assertSeeIn('@detail', 'Dewi Petugas BPK')
-                ->assertSeeIn('[data-testid="next-status-badge"]', 'Dalam Penanganan → Selesai');
+                ->assertSeeIn('[data-testid="next-status-badge"]', 'Dalam Penanganan menjadi Selesai');
         });
 
         $this->assertSame('in_progress', $report->fresh()->status);
@@ -127,7 +127,7 @@ class PBI27_UpdateReportStatusTest extends DuskTestCase
             $this->submitStatus($browser, self::NOTE_DONE, 'Tandai Selesai');
             $browser->assertSee('Unggah minimal 1 foto bukti penyelesaian.')
                 ->assertDontSee('Catatan tindak lanjut minimal 10 karakter.')
-                ->assertSeeIn('[data-testid="next-status-badge"]', 'Dalam Penanganan → Selesai');
+                ->assertSeeIn('[data-testid="next-status-badge"]', 'Dalam Penanganan menjadi Selesai');
         });
 
         $this->assertSame('in_progress', $report->fresh()->status);
@@ -148,7 +148,7 @@ class PBI27_UpdateReportStatusTest extends DuskTestCase
                 ->assertSeeIn('[data-testid="status-confirm-modal"]', 'Ubah status laporan '.AgencyPage::code($report->id).'?')
                 ->press('Batal')
                 ->waitUntilMissing('[data-testid="status-confirm-modal"]')
-                ->assertSeeIn('[data-testid="next-status-badge"]', 'Diteruskan → Dalam Penanganan')
+                ->assertSeeIn('[data-testid="next-status-badge"]', 'Diteruskan menjadi Dalam Penanganan')
                 ->assertMissing('[data-flash="success"]');
         });
 

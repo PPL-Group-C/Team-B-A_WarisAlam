@@ -30,11 +30,11 @@
             <span>
                 Dilaporkan oleh <b>{{ $report->is_anonymous ? 'Pelapor Anonim' : ($report->user?->name ?? 'Warga') }}</b>
                 @if ($report->submitted_at)
-                    &middot; {{ $report->submitted_at->locale('id')->translatedFormat('j F Y') }}
+                    pada {{ $report->submitted_at->locale('id')->translatedFormat('j F Y') }}
                 @endif
             </span>
             <a href="{{ route('sites.reports.show', [$site, $report]) }}" class="inline-flex items-center gap-1 font-semibold text-forest hover:underline">
-                Lihat rekam jejak kasus<i data-lucide="arrow-right" class="h-3.5 w-3.5"></i>
+                Lihat rekam jejak kasus
             </a>
         </div>
     </div>

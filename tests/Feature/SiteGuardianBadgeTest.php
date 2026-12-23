@@ -212,7 +212,7 @@ class SiteGuardianBadgeTest extends TestCase
 
         $this->assertDatabaseCount('site_badges', 1);
         $this->get(route('adoptions.index'))
-            ->assertSee('Site Guardian &middot; Candi Uji Guardian', false)
+            ->assertSee('Site Guardian, Candi Uji Guardian', false)
             ->assertSeeInOrder(['data-testid="badge-count"', '1'], false);
     }
 

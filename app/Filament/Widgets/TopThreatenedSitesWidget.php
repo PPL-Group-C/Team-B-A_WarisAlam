@@ -71,7 +71,7 @@ class TopThreatenedSitesWidget extends TableWidget
                     ->description(function (HeritageSite $record): string {
                         $typeLabel = SiteType::tryFrom((string) $record->type)?->label() ?? (string) $record->type;
 
-                        return collect([$record->city, $typeLabel])->filter()->implode(' • ');
+                        return collect([$record->city, $typeLabel])->filter()->implode(', ');
                     })
                     ->url(fn (HeritageSite $record): ?string => Route::has('sites.show') ? route('sites.show', $record) : null)
                     ->openUrlInNewTab(),

@@ -66,8 +66,7 @@ class ReportFormTest extends DuskTestCase
             $browser->loginAs($this->reporter())->visit('/laporan/baru')
                 ->assertSee('Skala 3: Sedang')
                 ->keys('input[name="severity"]', '{arrow_right}', '{arrow_right}')
-                ->waitForText('Skala 5: Kritis/Darurat')
-                ->assertSee('LEVEL SEVERITAS 5');
+                ->waitForText('Skala 5: Kritis/Darurat');
         });
     }
 
@@ -103,7 +102,7 @@ class ReportFormTest extends DuskTestCase
             // Leave the form, then come back through "Laporan Saya".
             $browser->visit('/laporan/saya')
                 ->clickLink('Lanjutkan Draf')
-                ->waitForText('1 / 5 FOTO TERUNGGAH')
+                ->waitForText('1 dari 5 foto')
                 ->assertInputValue('description', 'Ditemukan coretan spidol permanen pada relief bagian selatan.')
                 ->assertInputValue('#site-search', 'Candi Prambanan (Kompleks Percandian Roro Jonggrang, Sleman)')
                 ->click('label:has(input[value="vandalism"])')

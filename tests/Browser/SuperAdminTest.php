@@ -17,8 +17,8 @@ class SuperAdminTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($superAdmin) {
             $browser->loginAs($superAdmin)
                 ->visit('/admin/users')
-                ->waitForText('Tata Kelola Akun', 10)
-                ->assertSee('Tata Kelola Akun')
+                ->waitForText('Tambah akun, atur peran', 10)
+                ->assertSee('Tambah akun, atur peran')
                 ->assertSee('Tambah Pengguna Baru')
                 ->assertDontSee('Pengangkatan pengguna menjadi admin harus dilakukan oleh superadmin.');
         });
@@ -32,7 +32,7 @@ class SuperAdminTest extends DuskTestCase
         $this->browse(function (Browser $browser) use ($admin) {
             $browser->loginAs($admin)
                 ->visit('/admin/users')
-                ->waitForText('Tata Kelola Akun', 10)
+                ->waitForText('Tambah akun, atur peran', 10)
                 ->assertSee('Pengangkatan pengguna menjadi admin harus dilakukan oleh superadmin.')
                 ->assertSee('Tambah Pengguna Baru');
         });

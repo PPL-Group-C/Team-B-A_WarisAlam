@@ -20,12 +20,12 @@ function popupContent(site) {
         <article class="site-popup">
             <header class="site-popup__cover site-popup__cover--${escapeHtml(site.type)}">
                 <span class="site-popup__badge">${escapeHtml(site.category ?? TYPE_LABELS[site.type])}</span>
-                <span class="site-popup__status" style="--pin-color: ${style.color}">${style.label} &bull; Skor ${score}</span>
+                <span class="site-popup__status" style="--pin-color: ${style.color}">${style.label}, Skor ${score}</span>
             </header>
             <div class="site-popup__body">
                 <h3 class="site-popup__title">${escapeHtml(site.name)}</h3>
-                <p class="site-popup__meta">${escapeHtml(TYPE_LABELS[site.type] ?? site.type)} &middot; ${location}</p>
-                <a class="site-popup__link" href="${escapeHtml(site.detail_url)}">Lihat Detail Situs &rarr;</a>
+                <p class="site-popup__meta">${escapeHtml(TYPE_LABELS[site.type] ?? site.type)}, ${location}</p>
+                <a class="site-popup__link" href="${escapeHtml(site.detail_url)}">Lihat Detail Situs</a>
             </div>
         </article>
     `;

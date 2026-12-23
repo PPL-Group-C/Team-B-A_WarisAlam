@@ -1,0 +1,130 @@
+/* WarisAlam design system. Plain CSS, loaded by the public layouts, the map page and the admin panel (no build step). */
+:root {
+    --wa-primary: #05452b;
+    --wa-primary-hover: #0a5a38;
+    --wa-tint: #e8f4ec;
+    --wa-bg: #f6f8f6;
+    --wa-line: #dbe4dd;
+    --wa-text: #16261d;
+    --wa-muted: #55645b;
+    --wa-danger: #b42318;
+}
+
+/* ---- Shared parts ---- */
+.wa-card { background: #fff; border: 1px solid var(--wa-line); border-radius: 1rem; padding: 1.25rem; }
+@media (min-width: 640px) { .wa-card { padding: 1.5rem; } }
+a.wa-card { transition: border-color .15s, box-shadow .15s; }
+a.wa-card:hover { border-color: var(--wa-primary); box-shadow: 0 4px 14px rgb(5 69 43 / .08); }
+
+.wa-title { color: var(--wa-text); font-size: 1.625rem; font-weight: 700; line-height: 1.25; letter-spacing: -.01em; }
+.wa-lead { margin-top: .25rem; color: var(--wa-muted); font-size: 1rem; line-height: 1.5; }
+.wa-h2 { color: var(--wa-text); font-size: 1.125rem; font-weight: 600; line-height: 1.4; }
+.wa-meta { color: var(--wa-muted); font-size: .875rem; line-height: 1.5; }
+
+.wa-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
+    min-height: 2.75rem; padding: .5rem 1.125rem; border: 1px solid var(--wa-primary); border-radius: .625rem;
+    background-color: var(--wa-primary); color: #fff; font-size: .9375rem; font-weight: 600; line-height: 1.3;
+    text-align: center; cursor: pointer; transition: background-color .15s, border-color .15s;
+}
+.wa-btn:hover { background-color: var(--wa-primary-hover); }
+.wa-btn:disabled { opacity: .5; cursor: not-allowed; }
+.wa-btn--outline { background-color: #fff; border-color: var(--wa-line); color: var(--wa-primary); }
+.wa-btn--outline:hover { background-color: var(--wa-tint); border-color: var(--wa-primary); }
+.wa-btn--danger { background-color: #fff; border-color: #f1c6c1; color: var(--wa-danger); }
+.wa-btn--danger:hover { background-color: #fef3f2; border-color: var(--wa-danger); }
+
+.wa-field {
+    width: 100%; min-height: 2.75rem; padding: .625rem .875rem; border: 1px solid #b9c7bd; border-radius: .625rem;
+    background-color: #fff; color: var(--wa-text); font-size: 1rem; line-height: 1.4;
+}
+.wa-field:focus { border-color: var(--wa-primary); outline: 2px solid rgb(5 69 43 / .25); outline-offset: 0; }
+.wa-label { display: block; margin-bottom: .375rem; font-size: .9375rem; font-weight: 600; }
+
+.wa-badge { display: inline-flex; align-items: center; gap: .25rem; padding: .1875rem .625rem; border-radius: 999px; font-size: .8125rem; font-weight: 600; line-height: 1.4; white-space: nowrap; }
+.wa-badge--plain { background: #eef2ef; color: #3b4a41; }
+.wa-empty { padding: 2.5rem 1.25rem; border: 1px dashed #b9c7bd; border-radius: 1rem; background: #fff; color: var(--wa-muted); text-align: center; }
+
+/* ---- Header ---- */
+.wa-header { position: sticky; top: 0; z-index: 1500; border-bottom: 1px solid var(--wa-line); background: #fff; color: var(--wa-text); font-size: .9375rem; }
+.wa-header__bar { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; max-width: 80rem; min-height: 4rem; margin: 0 auto; padding: .5rem 1rem; }
+.wa-brand { display: inline-flex; align-items: center; gap: .625rem; color: var(--wa-primary); font-size: 1.125rem; font-weight: 700; }
+.wa-brand svg { padding: .3125rem; border-radius: .5rem; background: var(--wa-primary); color: #fff; box-sizing: content-box; width: 1.25rem; height: 1.25rem; }
+.wa-nav { display: none; order: 3; width: 100%; }
+.wa-nav.is-open { display: block; }
+.wa-nav ul { display: flex; flex-direction: column; padding: .25rem 0 .5rem; margin: 0; list-style: none; }
+.wa-nav a { display: flex; align-items: center; min-height: 2.75rem; padding: 0 .75rem; border-radius: .5rem; font-weight: 500; }
+.wa-nav a:hover { background: var(--wa-tint); }
+.wa-nav a[aria-current] { background: var(--wa-tint); color: var(--wa-primary); font-weight: 600; }
+.wa-actions { display: flex; align-items: center; gap: .5rem; margin-left: auto; }
+.wa-icon-btn { position: relative; display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: .625rem; color: var(--wa-text); cursor: pointer; background: transparent; border: 0; }
+.wa-icon-btn:hover { background: var(--wa-tint); }
+.wa-icon-btn svg { width: 1.375rem; height: 1.375rem; }
+.wa-count { position: absolute; top: .25rem; right: .125rem; min-width: 1.125rem; padding: 0 .25rem; border-radius: 999px; background: var(--wa-danger); color: #fff; font-size: .75rem; font-weight: 700; line-height: 1.125rem; text-align: center; }
+
+.wa-account { position: relative; }
+.wa-account > summary { display: flex; align-items: center; gap: .625rem; min-height: 2.75rem; padding: .25rem .5rem; border-radius: .625rem; cursor: pointer; list-style: none; }
+.wa-account > summary::-webkit-details-marker { display: none; }
+.wa-account > summary:hover, .wa-account[open] > summary { background: var(--wa-tint); }
+.wa-avatar { display: grid; place-items: center; flex-shrink: 0; width: 2.25rem; height: 2.25rem; border-radius: 999px; background: var(--wa-primary); color: #fff; font-weight: 600; }
+.wa-account__name { display: block; max-width: 11rem; overflow: hidden; font-size: .875rem; font-weight: 600; line-height: 1.3; text-overflow: ellipsis; white-space: nowrap; }
+.wa-account__role { display: block; color: var(--wa-muted); font-size: .8125rem; line-height: 1.3; white-space: nowrap; }
+.wa-account__menu { position: absolute; right: 0; top: calc(100% + .375rem); width: 15rem; padding: .375rem; border: 1px solid var(--wa-line); border-radius: .75rem; background: #fff; box-shadow: 0 12px 32px rgb(16 38 29 / .16); }
+.wa-account__menu a, .wa-account__menu button { display: flex; align-items: center; width: 100%; min-height: 2.75rem; padding: 0 .75rem; border: 0; border-radius: .5rem; background: transparent; font: inherit; text-align: left; cursor: pointer; }
+.wa-account__menu a:hover, .wa-account__menu button:hover { background: var(--wa-tint); }
+.wa-account__menu form { margin-top: .375rem; padding-top: .375rem; border-top: 1px solid var(--wa-line); }
+.wa-account__menu button { color: var(--wa-danger); font-weight: 600; }
+
+.wa-skip { position: absolute; left: -999px; }
+.wa-skip:focus { left: 1rem; top: .5rem; z-index: 10; padding: .5rem 1rem; border-radius: .5rem; background: var(--wa-primary); color: #fff; }
+.wa-header :focus-visible, .wa-btn:focus-visible, a.wa-card:focus-visible { outline: 3px solid rgb(5 69 43 / .45); outline-offset: 2px; }
+
+@media (max-width: 639px) { .wa-hide-sm { display: none !important; } }
+@media (min-width: 1024px) {
+    .wa-menu-btn { display: none; }
+    .wa-nav, .wa-nav.is-open { display: block; order: 0; width: auto; }
+    .wa-nav ul { flex-direction: row; gap: .125rem; padding: 0; }
+    .wa-nav a { white-space: nowrap; }
+}
+
+/* ---- Footer ---- */
+.wa-footer { margin-top: 4rem; border-top: 1px solid var(--wa-line); background: #fff; color: var(--wa-muted); font-size: .875rem; }
+.wa-footer > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .75rem 2rem; max-width: 80rem; margin: 0 auto; padding: 1.5rem 1rem; }
+.wa-footer nav { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; }
+.wa-footer a:hover { color: var(--wa-primary); text-decoration: underline; }
+
+@media (prefers-reduced-motion: reduce) { *, ::before, ::after { transition-duration: .01ms !important; animation-duration: .01ms !important; } }
+
+/* ---- Admin panel (Filament) ---- */
+.fi-body { background: var(--wa-bg); }
+.fi-brand { display: inline-flex; align-items: center; }
+.fi-topbar { border-bottom: 1px solid var(--wa-line); box-shadow: none !important; }
+.fi-sidebar { background: #fff !important; border-right: 1px solid var(--wa-line); }
+.fi-sidebar-item-btn { min-height: 2.75rem; }
+.fi-sidebar-item.fi-active > .fi-sidebar-item-btn { background: var(--wa-tint) !important; }
+.fi-ta-ctn, .fi-section:not(.fi-section-not-contained), .fi-wi-stats-overview-stat { border-radius: 1rem !important; }
+.fi-simple-layout { background: var(--wa-bg); }
+
+/* Sign-in pages: what WarisAlam is on the left, the form on the right. */
+@media (min-width: 1024px) {
+    .fi-simple-layout:has(> .wa-auth) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); align-items: stretch; }
+}
+.wa-auth { display: none; }
+@media (min-width: 1024px) {
+    .wa-auth { display: flex; flex-direction: column; justify-content: space-between; min-height: 100vh; padding: 3rem; background: var(--wa-primary); color: #fff; }
+}
+.wa-auth .wa-brand { color: #fff; }
+.wa-auth .wa-brand svg { background: #fff; color: var(--wa-primary); }
+.wa-auth h2 { max-width: 26rem; font-size: 2.125rem; font-weight: 700; line-height: 1.2; letter-spacing: -.02em; }
+.wa-auth ul { display: grid; gap: 1rem; max-width: 26rem; margin-top: 1.75rem; }
+.wa-auth li { display: flex; gap: .75rem; color: #d9ebe0; font-size: 1.0625rem; line-height: 1.5; }
+.wa-auth li svg { flex-shrink: 0; width: 1.5rem; height: 1.5rem; color: #8fd6ac; }
+.wa-auth-back { display: block; margin-top: 1rem; color: var(--wa-muted); font-size: .9375rem; text-align: center; }
+.wa-auth-back:hover { color: var(--wa-primary); text-decoration: underline; }
+.fi-btn.fi-color-primary:not(.fi-outlined) { background-color: var(--wa-primary) !important; color: #fff !important; }
+.fi-btn.fi-color-primary:not(.fi-outlined):hover { background-color: var(--wa-primary-hover) !important; }
+.fi-btn.fi-color-primary:not(.fi-outlined) > .fi-icon { color: #fff !important; }
+.fi-btn { min-height: 2.5rem; }
+.fi-simple-main .fi-btn { min-height: 2.75rem; font-size: 1rem; }
+/* The green side panel already shows the logo on wide screens. */
+@media (min-width: 1024px) { .wa-auth ~ * .fi-simple-header .fi-logo { display: none; } }

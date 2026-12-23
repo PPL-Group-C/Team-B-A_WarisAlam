@@ -4,8 +4,8 @@
     $donated = $site->donations()->paid()->sum('amount');
     $uses = $site->transparencyReports()->latest()->latest('id')->get();
 @endphp
-<section id="donasi" aria-labelledby="donasi-title" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-forest/10">
-    <h2 id="donasi-title" class="flex items-center gap-2 text-sm font-semibold text-forest">
+<section id="donasi" aria-labelledby="donasi-title" class="wa-card">
+    <h2 id="donasi-title" class="wa-h2 flex items-center gap-2">
         <i data-lucide="hand-coins" class="h-4 w-4"></i>Donasi &amp; Transparansi Dana
     </h2>
 
@@ -21,7 +21,7 @@
     </dl>
 
     <a href="{{ route('donations.create', $site) }}"
-       class="mt-3 flex w-full items-center justify-center gap-2 rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-700">Donasi lewat QRIS</a>
+       class="mt-3 wa-btn w-full">Donasi lewat QRIS</a>
 
     <h3 class="mt-4 text-sm font-semibold text-forest">Penggunaan dana</h3>
     @include('transparency.history', ['uses' => $uses])

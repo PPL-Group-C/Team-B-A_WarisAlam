@@ -16,7 +16,7 @@
 @section('content')
 <nav aria-label="Jejak halaman" class="mb-4 text-xs">
     <ol class="flex flex-wrap items-center gap-1.5">
-        <li><a href="{{ url('/map') }}" class="text-forest hover:underline">Jelajahi Peta</a></li>
+        <li><a href="{{ url('/map') }}" class="text-forest hover:underline">Peta Situs</a></li>
         <li aria-hidden="true">/</li>
         <li class="font-medium" aria-current="page">Detail Situs</li>
     </ol>
@@ -33,7 +33,7 @@
                 <span class="rounded-full border border-forest/20 px-3 py-1">{{ $site->category }}</span>
             @endif
         </div>
-        <h1 class="text-2xl font-bold text-forest md:text-3xl">{{ $site->name }}</h1>
+        <h1 class="wa-title sm:!text-3xl">{{ $site->name }}</h1>
         <p class="mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
             @if ($location)
                 <span class="inline-flex items-center gap-1"><i data-lucide="map-pin" class="h-4 w-4 text-forest"></i>{{ $location }}</span>
@@ -106,7 +106,7 @@
         <section id="sejarah">
             <x-section-bar icon="scroll-text" title="Sejarah Situs"></x-section-bar>
             @if (filled($site->history))
-                <div class="space-y-3 rounded-2xl bg-white p-5 text-sm leading-relaxed shadow-sm">
+                <div class="space-y-3 wa-card leading-relaxed">
                     @foreach (preg_split('/\R{2,}/', trim($site->history)) as $paragraph)
                         <p>{!! nl2br(e($paragraph)) !!}</p>
                     @endforeach
@@ -128,10 +128,10 @@
                     ...array_map(fn ($f) => [$f['label'], $f['value']], $facts),
                 ])->filter(fn ($row) => filled($row[1]))->values();
             @endphp
-            <dl class="grid gap-px overflow-hidden rounded-2xl bg-forest/10 text-sm shadow-sm sm:grid-cols-2">
+            <dl class="grid gap-px overflow-hidden rounded-2xl border border-line bg-line text-sm sm:grid-cols-2">
                 @foreach ($factRows as [$label, $value])
                     <div class="bg-white px-5 py-3 {{ $loop->last && $loop->count % 2 === 1 ? 'sm:col-span-2' : '' }}">
-                        <dt class="text-xs font-semibold uppercase tracking-wide text-forest">{{ $label }}</dt>
+                        <dt class="text-xs font-semibold text-forest">{{ $label }}</dt>
                         <dd class="mt-0.5">{{ $value }}</dd>
                     </div>
                 @endforeach
@@ -160,11 +160,11 @@
     </div>
 
     {{-- Sidebar --}}
-    <aside class="space-y-5 lg:sticky lg:top-4 lg:self-start">
+    <aside class="space-y-5 lg:self-start">
 
         {{-- PBI-14: Status & skor --}}
-        <section aria-labelledby="status-title" class="rounded-2xl bg-white p-5 shadow-sm ring-1 ring-forest/10">
-            <h2 id="status-title" class="mb-3 flex items-center gap-2 text-sm font-semibold text-forest">
+        <section aria-labelledby="status-title" class="wa-card">
+            <h2 id="status-title" class="wa-h2 mb-3 flex items-center gap-2">
                 <i data-lucide="activity" class="h-4 w-4"></i>Kondisi Situs Saat Ini
             </h2>
 
@@ -180,7 +180,7 @@
 
             <div class="mt-4">
                 <div class="flex items-end justify-between">
-                    <span class="text-xs font-semibold uppercase tracking-wide text-forest">Skor Ancaman</span>
+                    <span class="text-xs font-semibold text-forest">Skor Ancaman</span>
                     <span><b class="text-2xl" data-testid="threat-score">{{ number_format($score, 1, ',', '.') }}</b></span>
                 </div>
                 <div class="relative mt-2 h-2.5 rounded-full"
@@ -188,36 +188,39 @@
                      role="meter" aria-valuemin="0" aria-valuemax="20" aria-valuenow="{{ $score }}" aria-label="Skor ancaman">
                     <span class="absolute top-1/2 h-4 w-4 -translate-x-1/2 -translate-y-1/2 rounded-full border-2 border-white shadow" style="left: {{ $meter }}%; background: {{ $status->color() }}"></span>
                 </div>
-                <div class="mt-1 flex justify-between text-[10px]"><span>0</span><span>5</span><span>15</span><span>20+</span></div>
+                <div class="mt-1 flex justify-between text-xs"><span>0</span><span>5</span><span>15</span><span>20+</span></div>
             </div>
 
             <ul class="mt-4 space-y-1 text-xs">
                 @foreach (\App\Enums\SiteStatus::cases() as $level)
                     <li class="flex items-center gap-2 {{ $level === $status ? 'font-semibold' : '' }}">
                         <span class="h-2.5 w-2.5 rounded-full" style="background: {{ $level->color() }}"></span>
-                        {{ $level->label() }} &middot; {{ $level->scoreRange() }}
+                        {{ $level->label() }}: {{ $level->scoreRange() }}
                     </li>
                 @endforeach
             </ul>
 
-            <p class="mt-3 text-[11px] leading-relaxed">
+            <details class="wa-meta mt-3">
+                <summary class="cursor-pointer font-semibold text-forest">Cara skor dihitung</summary>
+            <p class="mt-2 leading-relaxed">
                 Skor dihitung dari laporan terverifikasi: tingkat keparahan &times; bobot verifikasi &times; 0,5<sup>(umur hari / 30)</sup>. Laporan yang sudah selesai ditangani tidak dihitung.
                 @if ($scoreUpdatedAt)
                     Diperbarui {{ $scoreUpdatedAt->diffForHumans() }}.
                 @endif
             </p>
+            </details>
 
             <dl class="mt-4 grid grid-cols-3 gap-2 text-center">
                 <div class="rounded-lg bg-mint px-2 py-2">
-                    <dt class="text-[10px] uppercase tracking-wide">Pengadopsi</dt>
+                    <dt class="text-xs">Pengadopsi</dt>
                     <dd class="text-lg font-bold text-forest" data-testid="adopters-count">{{ $adoptersCount }}</dd>
                 </div>
                 <div class="rounded-lg bg-mint px-2 py-2">
-                    <dt class="text-[10px] uppercase tracking-wide">Ditangani</dt>
+                    <dt class="text-xs">Ditangani</dt>
                     <dd class="text-lg font-bold text-forest">{{ $reportStats['handling'] }}</dd>
                 </div>
                 <div class="rounded-lg bg-mint px-2 py-2">
-                    <dt class="text-[10px] uppercase tracking-wide">Selesai</dt>
+                    <dt class="text-xs">Selesai</dt>
                     <dd class="text-lg font-bold text-forest">{{ $reportStats['resolved'] }}</dd>
                 </div>
             </dl>
@@ -226,7 +229,7 @@
         {{-- Aksi --}}
         @if (Route::has('reports.create'))
             <a href="{{ route('reports.create') }}"
-               class="flex w-full items-center justify-center gap-2 rounded-lg bg-forest px-4 py-2.5 text-sm font-semibold text-white hover:bg-forest-700">
+               class="wa-btn w-full">
                 <i data-lucide="siren" class="h-4 w-4"></i>Laporkan Kerusakan
             </a>
         @endif
@@ -238,14 +241,14 @@
 
         {{-- Lokasi --}}
         <section aria-labelledby="lokasi-title" class="overflow-hidden rounded-2xl bg-white shadow-sm ring-1 ring-forest/10">
-            <h2 id="lokasi-title" class="flex items-center gap-2 px-5 pt-4 text-sm font-semibold text-forest">
+            <h2 id="lokasi-title" class="flex items-center gap-2 wa-h2 px-5 pt-4">
                 <i data-lucide="map" class="h-4 w-4"></i>Lokasi
             </h2>
             <div id="site-location-map" class="mt-3 h-48 w-full bg-mint"
                  data-lat="{{ $site->latitude }}" data-lng="{{ $site->longitude }}" data-color="{{ $status->color() }}"></div>
             <p class="flex items-center justify-between gap-2 px-5 py-3 text-xs">
                 <span>{{ number_format((float) $site->latitude, 5) }}, {{ number_format((float) $site->longitude, 5) }}</span>
-                <a href="{{ url('/map') }}" class="font-semibold text-forest hover:underline">Buka di peta &rarr;</a>
+                <a href="{{ url('/map') }}" class="font-semibold text-forest hover:underline">Buka di peta</a>
             </p>
         </section>
     </aside>

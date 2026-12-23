@@ -16,7 +16,7 @@ class UsersTable
         return $table
             ->columns([
                 TextColumn::make('name')
-                    ->label('Pengguna / Identitas')
+                    ->label('Pengguna')
                     ->formatStateUsing(function ($state, $record) {
                         $initials = collect(preg_split('/[^\pL]+/u', $state))
                             ->filter()
@@ -40,7 +40,7 @@ class UsersTable
                     ->sortable(),
 
                 TextColumn::make('roles.name')
-                    ->label('Peran Otoritas')
+                    ->label('Peran')
                     ->badge()
                     ->separator(',')
                     ->placeholder('warga') // an account without a role is a citizen
@@ -53,7 +53,7 @@ class UsersTable
                     }),
 
                 TextColumn::make('provinces.province')
-                    ->label('Yurisdiksi Wilayah')
+                    ->label('Provinsi tugas')
                     ->badge()
                     ->separator(',')
                     ->placeholder('—'),

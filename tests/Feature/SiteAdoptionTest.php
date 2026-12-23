@@ -257,7 +257,7 @@ class SiteAdoptionTest extends TestCase
 
     public function test_navigation_links_to_my_adoptions_page(): void
     {
-        $this->get(route('sites.show', $this->site()))
+        $this->actingAs(User::factory()->create())->get(route('sites.show', $this->site()))
             ->assertSee('href="'.route('adoptions.index').'"', false);
     }
 }

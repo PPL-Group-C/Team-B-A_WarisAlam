@@ -42,7 +42,7 @@ trait InteractsWithReportForm
     protected function attachPhoto(Browser $browser, string $file = 'geotagged.jpg'): Browser
     {
         return $browser->attach('photos[]', $this->fixture($file))
-            ->waitForText('1 / 5 FOTO TERUNGGAH', 10);
+            ->waitForText('1 dari 5 foto', 10);
     }
 
     /** Steps 3-4: category, description, declaration. */

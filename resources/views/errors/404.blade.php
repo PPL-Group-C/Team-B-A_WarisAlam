@@ -4,11 +4,11 @@
 
 @section('content')
     <section class="py-16 text-center">
-        <h1 class="text-2xl font-bold text-forest">Halaman tidak ditemukan</h1>
-        <p class="mx-auto mt-3 max-w-xl text-sm">Alamatnya mungkin salah ketik, atau halaman ini sudah tidak tersedia untuk umum.</p>
+        <h1 class="wa-title">Halaman tidak ditemukan</h1>
+        <p class="wa-lead mx-auto max-w-xl">Alamatnya mungkin salah ketik, atau halaman ini sudah tidak tersedia untuk umum.</p>
         <div class="mt-8 flex flex-wrap justify-center gap-3 text-sm font-semibold">
-            <a href="{{ url('/') }}" class="rounded-lg bg-forest px-5 py-3 text-white">Ke Halaman Depan</a>
-            <a href="{{ route('map.index') }}" class="rounded-lg border border-forest px-5 py-3 text-forest">Jelajahi Peta</a>
+            <a href="{{ url('/') }}" class="wa-btn">Ke Halaman Depan</a>
+            <a href="{{ route('map.index') }}" class="wa-btn wa-btn--outline">Peta Situs</a>
         </div>
     </section>
 @endsection
