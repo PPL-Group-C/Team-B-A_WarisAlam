@@ -5,6 +5,8 @@ namespace App\Http\Controllers;
 use App\Enums\DamageCategory;
 use App\Enums\ReportStatus;
 use App\Exceptions\InvalidStatusTransitionException;
+use App\Http\Requests\AgencyReportFilterRequest;
+use App\Http\Requests\UpdateReportStatusRequest;
 use App\Models\DamageReport;
 use App\Models\User;
 use App\Services\ReportStatusService;
@@ -13,10 +15,9 @@ use App\Support\ReportPriority;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Throwable;
 
@@ -46,25 +47,11 @@ class AgencyReportController extends Controller
         'all' => 'Semua status',
     ];
 
-    public function index(Request $request, ReportStatusService $statuses): View
+    public function index(AgencyReportFilterRequest $request, ReportStatusService $statuses): View
     {
         $user = $request->user();
         $provinces = $this->provincesOf($user);
-
-        $filters = array_filter($request->validate([
-            'q' => ['nullable', 'string', 'max:100'],
-            'status' => ['nullable', Rule::in(array_keys(self::STATUSES))],
-            'province' => ['nullable', 'string', 'max:100'],
-            'category' => ['nullable', Rule::enum(DamageCategory::class)],
-            'severity' => ['nullable', 'integer', 'between:1,5'],
-            'sort' => ['nullable', Rule::in(array_keys(self::SORTS))],
-            'report' => ['nullable', 'integer'],
-        ], [
-            'status.in' => 'Status yang dipilih tidak tersedia.',
-            'category.enum' => 'Kategori yang dipilih tidak tersedia.',
-            'severity.between' => 'Tingkat kerusakan harus Level 1 sampai Level 5.',
-            'sort.in' => 'Urutan yang dipilih tidak tersedia.',
-        ]), fn ($v) => $v !== null && $v !== '') + ['status' => 'active', 'sort' => 'priority'];
+        $filters = $request->filters();
 
         $reports = $this->listQuery($provinces, $filters)
             ->paginate(config('moderation.queue_per_page', 15))
@@ -93,40 +80,12 @@ class AgencyReportController extends Controller
      * PBI-27: perbarui status laporan ke Dalam Penanganan atau Selesai
      * dengan catatan dan bukti foto lapangan.
      */
-    public function updateStatus(Request $request, DamageReport $report, ReportStatusService $statuses): RedirectResponse
+    public function updateStatus(UpdateReportStatusRequest $request, DamageReport $report, ReportStatusService $statuses): RedirectResponse
     {
-        Gate::authorize('handle-agency-reports');
-
         $provinces = $this->provincesOf($request->user());
         $report = $this->regionQuery($provinces)->findOrFail($report->id);
 
-        $isResolving = $request->input('status') === ReportStatus::Resolved->value;
-
-        $data = $request->validate([
-            'status' => ['required', Rule::in([ReportStatus::InProgress->value, ReportStatus::Resolved->value])],
-            'note' => ['required', 'string', 'min:10', 'max:2000'],
-            'evidence_photos' => [
-                $isResolving ? 'required' : 'nullable',
-                'array',
-                ...($isResolving ? ['min:1'] : []),
-                'max:5',
-            ],
-            'evidence_photos.*' => ['image', 'mimes:jpg,jpeg,png', 'max:10240'],
-        ], [
-            'status.required' => 'Status tindak lanjut wajib dipilih.',
-            'status.in' => 'Status tindak lanjut harus Dalam Penanganan atau Selesai.',
-            'note.required' => 'Catatan tindak lanjut wajib diisi.',
-            'note.min' => 'Catatan tindak lanjut minimal :min karakter.',
-            'note.max' => 'Catatan tindak lanjut maksimal :max karakter.',
-            'evidence_photos.required' => 'Unggah minimal 1 foto bukti penyelesaian.',
-            'evidence_photos.min' => 'Unggah minimal 1 foto bukti penyelesaian.',
-            'evidence_photos.max' => 'Maksimal 5 foto bukti.',
-            'evidence_photos.*.image' => 'Berkas bukti harus berupa foto.',
-            'evidence_photos.*.mimes' => 'Format foto bukti harus JPG atau PNG.',
-            'evidence_photos.*.max' => 'Ukuran tiap foto bukti maksimal 10 MB.',
-        ]);
-
-        $target = ReportStatus::from($data['status']);
+        $target = $request->targetStatus();
         $redirectParams = $this->queueQuery($request) + ['report' => $report->id];
 
         if (! $statuses->canTransition($report, $target)) {
@@ -134,38 +93,22 @@ class AgencyReportController extends Controller
                 ->with('error', InvalidStatusTransitionException::between($report->status, $target)->getMessage());
         }
 
-        $storedPaths = [];
+        $uploads = $this->storeEvidence($report, $request->evidencePhotos());
 
         try {
-            $uploads = [];
-            foreach ($request->file('evidence_photos', []) as $file) {
-                $path = $file->store("reports/{$report->id}/progress", 'public');
-                $storedPaths[] = $path;
-                $uploads[] = [
-                    'path' => $path,
-                    'original_name' => $file->getClientOriginalName(),
-                    'size_kb' => (int) ceil($file->getSize() / 1024),
-                ];
-            }
-
-            DB::transaction(function () use ($statuses, $report, $target, $request, $data, $uploads) {
-                $statuses->transition($report, $target, $request->user(), $data['note']);
+            DB::transaction(function () use ($statuses, $report, $target, $request, $uploads) {
+                $history = $statuses->transitionWithHistory($report, $target, $request->user(), $request->note());
 
                 if ($uploads !== []) {
-                    $history = $report->statusHistories()
-                        ->where('to_status', $target->value)
-                        ->where('changed_by', $request->user()->getKey())
-                        ->firstOrFail();
-
                     $history->photos()->createMany($uploads);
                 }
             });
         } catch (InvalidStatusTransitionException $e) {
-            Storage::disk('public')->delete($storedPaths);
+            Storage::disk('public')->delete(array_column($uploads, 'path'));
 
             return redirect()->route('agency.index', $redirectParams)->with('error', $e->getMessage());
         } catch (Throwable $e) {
-            Storage::disk('public')->delete($storedPaths);
+            Storage::disk('public')->delete(array_column($uploads, 'path'));
 
             throw $e;
         }
@@ -176,6 +119,21 @@ class AgencyReportController extends Controller
             : "Laporan {$code} diperbarui menjadi Dalam Penanganan.";
 
         return redirect()->route('agency.index', $redirectParams)->with('success', $message);
+    }
+
+    /**
+     * Simpan foto bukti ke disk publik.
+     *
+     * @param  list<UploadedFile>  $files
+     * @return list<array{path: string, original_name: string, size_kb: int}>
+     */
+    private function storeEvidence(DamageReport $report, array $files): array
+    {
+        return array_map(fn (UploadedFile $file) => [
+            'path' => $file->store("reports/{$report->id}/progress", 'public'),
+            'original_name' => $file->getClientOriginalName(),
+            'size_kb' => (int) ceil($file->getSize() / 1024),
+        ], $files);
     }
 
     /**

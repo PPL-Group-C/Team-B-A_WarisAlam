@@ -56,7 +56,11 @@
                           maxlength="2000"
                           x-model="note"
                           placeholder="{{ $isResolving ? 'Contoh: pembersihan coretan telah selesai dilakukan oleh tim konservasi BPK.' : 'Contoh: tim lapangan telah dijadwalkan untuk inspeksi dan pengamanan awal situs.' }}"
+                          aria-describedby="agency_note_public"
                           class="w-full rounded-xl border border-forest/15 bg-white p-3 text-sm outline-none focus:ring-2 focus:ring-forest">{{ old('note') }}</textarea>
+                <p id="agency_note_public" data-testid="note-public-hint" class="mt-1 text-xs text-ink-muted">
+                    Catatan ini akan tampil di halaman publik laporan. Jangan isi informasi internal.
+                </p>
                 <div class="mt-1 flex flex-wrap justify-between gap-2 text-xs">
                     <span class="text-danger">@error('note'){{ $message }}@enderror</span>
                     <span :class="note.trim().length < 10 ? 'text-danger' : 'text-ink-muted'"

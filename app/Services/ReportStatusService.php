@@ -6,6 +6,7 @@ use App\Enums\ReportStatus;
 use App\Events\ReportStatusChanged;
 use App\Exceptions\InvalidStatusTransitionException;
 use App\Models\DamageReport;
+use App\Models\ReportStatusHistory;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -50,9 +51,30 @@ class ReportStatusService
         ?string $note = null,
         array $attributes = [],
     ): DamageReport {
+        $this->transitionWithHistory($report, $to, $actor, $note, $attributes);
+
+        return $report;
+    }
+
+    /**
+     * Sama dengan transition(), tetapi mengembalikan baris riwayat yang baru dibuat
+     * sehingga pemanggil dapat melampirkan data tambahan secara langsung
+     * (mis. foto bukti tindak lanjut instansi, PBI-27) tanpa mencarinya ulang.
+     *
+     * @param  array<string, mixed>  $attributes
+     *
+     * @throws InvalidStatusTransitionException
+     */
+    public function transitionWithHistory(
+        DamageReport $report,
+        ReportStatus $to,
+        ?User $actor = null,
+        ?string $note = null,
+        array $attributes = [],
+    ): ReportStatusHistory {
         $note = filled($note) ? trim($note) : null;
 
-        $fresh = DB::transaction(function () use ($report, $to, $actor, $note, $attributes) {
+        [$fresh, $history] = DB::transaction(function () use ($report, $to, $actor, $note, $attributes) {
             // Kunci baris supaya dua moderator tidak memproses laporan yang sama bersamaan.
             $locked = DamageReport::query()->whereKey($report->getKey())->lockForUpdate()->firstOrFail();
 
@@ -72,7 +94,7 @@ class ReportStatusService
 
             $locked->save();
 
-            $locked->statusHistories()->create([
+            $history = $locked->statusHistories()->create([
                 'from_status' => $from->value,
                 'to_status' => $to->value,
                 'changed_by' => $actor?->getKey(),
@@ -83,12 +105,12 @@ class ReportStatusService
 
             ReportStatusChanged::dispatch($locked, $from, $to, $actor, $note);
 
-            return $locked;
+            return [$locked, $history];
         });
 
         // Sinkronkan instance milik pemanggil.
         $report->setRawAttributes($fresh->getAttributes(), true);
 
-        return $report;
+        return $history;
     }
 }
